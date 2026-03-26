@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Open DART Debug</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f4f1ea;
+            --panel: #fffdf8;
+            --text: #1d1b18;
+            --muted: #6a635a;
+            --line: #d8d0c3;
+            --accent: #14532d;
+            --accent-strong: #166534;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "IBM Plex Sans KR", "Pretendard", sans-serif;
+            background:
+                radial-gradient(circle at top left, #efe7da 0, transparent 30%),
+                linear-gradient(180deg, #f7f4ee 0%, var(--bg) 100%);
+            color: var(--text);
+        }
+
+        main {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 40px 20px 56px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 32px;
+            line-height: 1.15;
+        }
+
+        p {
+            margin: 0 0 24px;
+            color: var(--muted);
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 18px 50px rgba(46, 38, 24, 0.06);
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            align-items: end;
+        }
+
+        label {
+            display: grid;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            font-size: 15px;
+            background: #fff;
+        }
+
+        button {
+            height: 46px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .meta {
+            margin: 20px 0 10px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        pre {
+            margin: 0;
+            padding: 20px;
+            min-height: 320px;
+            overflow: auto;
+            border-radius: 18px;
+            border: 1px solid #203124;
+            background: #0f1720;
+            color: #d9fce5;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Open DART Dividend Debug</h1>
+    <p>프로젝트 실행 후 이 페이지에서 Open DART 배당 데이터를 직접 조회할 수 있습니다.</p>
+
+    <section class="panel">
+        <form id="debug-form">
+            <label>
+                corpCode
+                <input id="corpCode" name="corpCode" value="00126380" required>
+            </label>
+            <label>
+                businessYear
+                <input id="businessYear" name="businessYear" type="number" value="2025" required>
+            </label>
+            <label>
+                reportCode
+                <input id="reportCode" name="reportCode" value="11011" required>
+            </label>
+            <button type="submit">조회</button>
+        </form>
+    </section>
+
+    <div class="meta" id="meta">대기 중</div>
+    <pre id="result">여기에 응답 결과가 표시됩니다.</pre>
+</main>
+
+<script>
+    const form = document.getElementById("debug-form");
+    const result = document.getElementById("result");
+    const meta = document.getElementById("meta");
+
+    async function fetchDividends() {
+        const params = new URLSearchParams({
+            corpCode: document.getElementById("corpCode").value.trim(),
+            businessYear: document.getElementById("businessYear").value.trim(),
+            reportCode: document.getElementById("reportCode").value.trim()
+        });
+
+        meta.textContent = "요청 중...";
+        result.textContent = "";
+
+        try {
+            const response = await fetch(`/api/debug/open-dart/dividends?${params.toString()}`);
+            const text = await response.text();
+
+            try {
+                const json = JSON.parse(text);
+                result.textContent = JSON.stringify(json, null, 2);
+            } catch {
+                result.textContent = text;
+            }
+
+            meta.textContent = `HTTP ${response.status} ${response.ok ? "OK" : "ERROR"}`;
+        } catch (error) {
+            meta.textContent = "요청 실패";
+            result.textContent = String(error);
+        }
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        await fetchDividends();
+    });
+</script>
+</body>
+</html>
