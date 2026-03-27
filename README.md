@@ -199,6 +199,40 @@ MVP 단계에서는 전 종목 배당 데이터를 초기에 일괄 적재하지
 
 ---
 
+## Local Setup
+
+로컬 실행 시 민감 정보와 개인 환경 의존 설정은 프로젝트 루트의 `local.properties`에 둡니다.
+
+공통 설정은 `src/main/resources/application.properties`에서 관리하고,
+아래 항목만 `local.properties`에 작성합니다.
+
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/dividend_calendar
+spring.datasource.username=postgres
+spring.datasource.password=postgres
+open-dart.api-key=YOUR_OPEN_DART_API_KEY
+```
+
+설명:
+- `spring.datasource.url`: 로컬 PostgreSQL 접속 주소
+- `spring.datasource.username`: 로컬 DB 계정
+- `spring.datasource.password`: 로컬 DB 비밀번호
+- `open-dart.api-key`: Open DART API 키
+
+`local.properties`는 `.gitignore`에 포함되어 있으므로 Git에 올라가지 않습니다.
+
+로컬 PostgreSQL은 아래 명령으로 실행할 수 있습니다.
+
+```bash
+docker compose up -d
+```
+
+애플리케이션 실행 후 연결 확인:
+- DB 확인: `http://localhost:8080/api/debug/db/ping`
+- Open DART 확인: `http://localhost:8080/open-dart-debug.html`
+
+---
+
 ## Suggested Project Structure
 
 ```text
