@@ -10,7 +10,6 @@ class OpenDartConfig {
 
     @Bean
     fun openDartRestClient(
-        builder: RestClient.Builder,
         properties: OpenDartProperties,
     ): RestClient {
         val requestFactory = SimpleClientHttpRequestFactory().apply {
@@ -18,7 +17,7 @@ class OpenDartConfig {
             setReadTimeout(properties.readTimeoutMillis)
         }
 
-        return builder
+        return RestClient.builder()
             .baseUrl(properties.baseUrl)
             .requestFactory(requestFactory)
             .build()

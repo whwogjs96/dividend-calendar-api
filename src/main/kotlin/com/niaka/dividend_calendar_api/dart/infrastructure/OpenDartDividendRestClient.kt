@@ -58,7 +58,7 @@ class OpenDartDividendRestClient(
         if (response.status != SUCCESS_STATUS) {
             throw ApiException(
                 ErrorCode.EXTERNAL_API_ERROR,
-                "Open DART 오류 [${response.status}]: ${response.message}",
+                "Open DART 오류 [${response.status ?: "UNKNOWN"}]: ${response.message ?: "응답 메시지가 없습니다."}",
             )
         }
 
