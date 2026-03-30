@@ -7,5 +7,7 @@ data class OpenDartDividendDebugResponse(
     val businessYear: Int,
     val reportCode: String,
     val count: Int,
+    val savedCount: Int,
+    val skippedCount: Int,
     val items: List<OpenDartDividendItemResponse>,
 )
