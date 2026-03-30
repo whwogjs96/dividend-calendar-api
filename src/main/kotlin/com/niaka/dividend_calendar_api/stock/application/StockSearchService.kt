@@ -6,7 +6,9 @@ import com.niaka.dividend_calendar_api.stock.application.port.`in`.SearchStocksU
 import com.niaka.dividend_calendar_api.stock.application.port.out.LoadStocksPort
 import com.niaka.dividend_calendar_api.stock.dto.StockSearchItemResponse
 import com.niaka.dividend_calendar_api.stock.dto.StockSearchResponse
+import org.springframework.stereotype.Service
 
+@Service
 class StockSearchService(
     private val loadStocksPort: LoadStocksPort,
 ) : SearchStocksUseCase {
