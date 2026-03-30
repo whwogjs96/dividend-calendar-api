@@ -9,4 +9,10 @@ interface DividendRawRecordRepository : JpaRepository<DividendRawRecordEntity, L
         stockKind: String,
         category: String,
     ): Boolean
+
+    fun findByCorpCodeAndBusinessYearAndReportCodeOrderByFetchedAtDescIdDesc(
+        corpCode: String,
+        businessYear: Int,
+        reportCode: String,
+    ): List<DividendRawRecordEntity>
 }

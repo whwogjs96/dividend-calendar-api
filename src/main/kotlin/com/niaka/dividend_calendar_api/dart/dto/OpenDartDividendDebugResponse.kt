@@ -9,5 +9,7 @@ data class OpenDartDividendDebugResponse(
     val count: Int,
     val savedCount: Int,
     val skippedCount: Int,
+    val snapshotCount: Int,
+    val snapshots: List<OpenDartSnapshotDebugItem>,
     val items: List<OpenDartDividendItemResponse>,
 )
