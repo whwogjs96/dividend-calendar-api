@@ -9,6 +9,8 @@ import com.niaka.dividend_calendar_api.dividend.snapshot.domain.DividendSnapshot
 import com.niaka.dividend_calendar_api.dividend.snapshot.infrastructure.DividendSnapshotJpaRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import com.niaka.dividend_calendar_api.stock.domain.StockCompanyEntity
+import com.niaka.dividend_calendar_api.stock.infrastructure.StockCompanyRepository
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.OffsetDateTime
@@ -17,6 +19,7 @@ import java.time.OffsetDateTime
 class DividendSnapshotMaterializationService(
     private val dividendRawRecordRepository: DividendRawRecordRepository,
     private val dividendSnapshotJpaRepository: DividendSnapshotJpaRepository,
+    private val stockCompanyRepository: StockCompanyRepository,
 ) {
 
     @Transactional
@@ -31,11 +34,12 @@ class DividendSnapshotMaterializationService(
                 businessYear = businessYear,
                 reportCode = reportCode,
             )
+        val stockCompany = stockCompanyRepository.findByCorpCode(corpCode)
 
         val snapshots = rawRecords
             .asSequence()
             .filter { it.isSnapshotCandidate() }
-            .mapNotNull { raw -> raw.toSnapshotEntityOrNull() }
+            .mapNotNull { raw -> raw.toSnapshotEntityOrNull(stockCompany) }
             .groupBy { snapshot ->
                 SnapshotKey(
                     corpCode = snapshot.corpCode,
@@ -62,7 +66,7 @@ class DividendSnapshotMaterializationService(
                     DividendSnapshotEntity(
                         id = existing.id,
                         corpCode = snapshot.corpCode,
-                        stockCode = existing.stockCode,
+                        stockCode = snapshot.stockCode ?: existing.stockCode,
                         companyName = snapshot.companyName,
                         shareType = snapshot.shareType,
                         dividendType = snapshot.dividendType,
@@ -101,7 +105,9 @@ class DividendSnapshotMaterializationService(
         return isPerShareDividend && isCashDividend && !isExcludedCategory
     }
 
-    private fun DividendRawRecordEntity.toSnapshotEntityOrNull(): DividendSnapshotEntity? {
+    private fun DividendRawRecordEntity.toSnapshotEntityOrNull(
+        stockCompany: StockCompanyEntity?,
+    ): DividendSnapshotEntity? {
         val year1Dps = currentTerm.toDpsOrNull() ?: return null
         val year2Dps = previousTerm.toDpsOrNull() ?: return null
         val year3Dps = twoYearsAgo.toDpsOrNull() ?: return null
@@ -110,8 +116,8 @@ class DividendSnapshotMaterializationService(
 
         return DividendSnapshotEntity(
             corpCode = corpCode,
-            stockCode = null,
-            companyName = corporationName,
+            stockCode = stockCompany?.stockCode,
+            companyName = stockCompany?.corpName ?: corporationName,
             shareType = stockKind.toShareType(),
             dividendType = reportCode.toDividendType(),
             reportCode = reportCode,

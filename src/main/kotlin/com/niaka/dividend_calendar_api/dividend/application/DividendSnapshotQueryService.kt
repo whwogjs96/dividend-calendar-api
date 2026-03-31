@@ -5,18 +5,20 @@ import com.niaka.dividend_calendar_api.common.error.ErrorCode
 import com.niaka.dividend_calendar_api.dividend.application.port.`in`.GetDividendSnapshotUseCase
 import com.niaka.dividend_calendar_api.dividend.application.port.out.LoadDividendSnapshotPort
 import com.niaka.dividend_calendar_api.dividend.dto.DividendSnapshotResponse
+import org.springframework.stereotype.Service
 
+@Service
 class DividendSnapshotQueryService(
     private val loadDividendSnapshotPort: LoadDividendSnapshotPort,
 ) : GetDividendSnapshotUseCase {
 
-    override fun getByStockCode(stockCode: String): DividendSnapshotResponse {
-        val normalizedStockCode = stockCode.trim()
-        if (normalizedStockCode.isBlank()) {
-            throw ApiException(ErrorCode.INVALID_INPUT, "stockCode는 비어 있을 수 없습니다.")
+    override fun getByCorpCode(corpCode: String): DividendSnapshotResponse {
+        val normalizedCorpCode = corpCode.trim()
+        if (normalizedCorpCode.isBlank()) {
+            throw ApiException(ErrorCode.INVALID_INPUT, "corpCode는 비어 있을 수 없습니다.")
         }
 
-        val snapshot = loadDividendSnapshotPort.loadByStockCode(normalizedStockCode)
+        val snapshot = loadDividendSnapshotPort.loadByCorpCode(normalizedCorpCode)
             ?: throw ApiException(ErrorCode.DIVIDEND_DATA_NOT_FOUND)
 
         return DividendSnapshotResponse(

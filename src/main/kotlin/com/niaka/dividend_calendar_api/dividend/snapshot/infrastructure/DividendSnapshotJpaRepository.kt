@@ -4,7 +4,7 @@ import com.niaka.dividend_calendar_api.dividend.snapshot.domain.DividendSnapshot
 import org.springframework.data.jpa.repository.JpaRepository
 
 interface DividendSnapshotJpaRepository : JpaRepository<DividendSnapshotEntity, Long> {
-    fun findByStockCode(stockCode: String): DividendSnapshotEntity?
+    fun findTopByCorpCodeOrderByLastSyncedAtDesc(corpCode: String): DividendSnapshotEntity?
 
     fun findByCorpCodeAndBaseYearAndReportCodeAndShareTypeAndDividendType(
         corpCode: String,

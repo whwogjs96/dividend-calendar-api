@@ -9,8 +9,8 @@ class DividendSnapshotLoadAdapter(
     private val dividendSnapshotJpaRepository: DividendSnapshotJpaRepository,
 ) : LoadDividendSnapshotPort {
 
-    override fun loadByStockCode(stockCode: String): DividendSnapshot? {
-        val entity = dividendSnapshotJpaRepository.findByStockCode(stockCode) ?: return null
+    override fun loadByCorpCode(corpCode: String): DividendSnapshot? {
+        val entity = dividendSnapshotJpaRepository.findTopByCorpCodeOrderByLastSyncedAtDesc(corpCode) ?: return null
 
         return DividendSnapshot(
             stockCode = entity.stockCode.orEmpty(),
