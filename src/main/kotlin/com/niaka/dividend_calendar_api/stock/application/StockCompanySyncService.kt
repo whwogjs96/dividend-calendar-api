@@ -2,6 +2,8 @@ package com.niaka.dividend_calendar_api.stock.application
 
 import com.niaka.dividend_calendar_api.dart.client.dto.OpenDartCorpCodeItem
 import com.niaka.dividend_calendar_api.dart.service.OpenDartCorpCodeFacade
+import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSnapshotStockCompanyEnrichmentResult
+import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSnapshotStockCompanyEnrichmentService
 import com.niaka.dividend_calendar_api.stock.domain.StockCompanyEntity
 import com.niaka.dividend_calendar_api.stock.infrastructure.StockCompanyRepository
 import org.springframework.stereotype.Service
@@ -12,6 +14,7 @@ import java.time.OffsetDateTime
 class StockCompanySyncService(
     private val openDartCorpCodeFacade: OpenDartCorpCodeFacade,
     private val stockCompanyRepository: StockCompanyRepository,
+    private val dividendSnapshotStockCompanyEnrichmentService: DividendSnapshotStockCompanyEnrichmentService,
 ) {
 
     @Transactional
@@ -31,11 +34,15 @@ class StockCompanySyncService(
                 updatedCount += 1
             }
         }
+        val enrichmentResult = dividendSnapshotStockCompanyEnrichmentService.enrichMissingStockCodes()
 
         return StockCompanySyncResult(
             totalCount = corpCodes.size,
             insertedCount = insertedCount,
             updatedCount = updatedCount,
+            snapshotCandidateCount = enrichmentResult.candidateCount,
+            snapshotEnrichedCount = enrichmentResult.enrichedCount,
+            snapshotSkippedCount = enrichmentResult.skippedCount,
         )
     }
 
@@ -82,4 +89,7 @@ data class StockCompanySyncResult(
     val totalCount: Int,
     val insertedCount: Int,
     val updatedCount: Int,
+    val snapshotCandidateCount: Int,
+    val snapshotEnrichedCount: Int,
+    val snapshotSkippedCount: Int,
 )
