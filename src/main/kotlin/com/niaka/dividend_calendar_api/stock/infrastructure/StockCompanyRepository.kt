@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param
 interface StockCompanyRepository : JpaRepository<StockCompanyEntity, Long> {
     fun findByCorpCode(corpCode: String): StockCompanyEntity?
 
+    fun deleteByIsListedFalse(): Long
+
     @Query(
         """
         select s

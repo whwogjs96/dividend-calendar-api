@@ -4,6 +4,7 @@ import com.niaka.dividend_calendar_api.stock.application.StockCompanySyncResult
 import com.niaka.dividend_calendar_api.stock.application.StockCompanySyncService
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -13,6 +14,8 @@ class StockCompanyDebugController(
 ) {
 
     @GetMapping("/sync")
-    fun sync(): StockCompanySyncResult =
-        stockCompanySyncService.sync()
+    fun sync(
+        @RequestParam(required = false) limit: Int?,
+    ): StockCompanySyncResult =
+        stockCompanySyncService.sync(limit)
 }

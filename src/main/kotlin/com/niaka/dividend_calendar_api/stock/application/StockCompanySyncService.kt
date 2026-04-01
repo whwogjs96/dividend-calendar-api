@@ -6,6 +6,7 @@ import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSna
 import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSnapshotStockCompanyEnrichmentService
 import com.niaka.dividend_calendar_api.stock.domain.StockCompanyEntity
 import com.niaka.dividend_calendar_api.stock.infrastructure.StockCompanyRepository
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.OffsetDateTime
@@ -18,12 +19,29 @@ class StockCompanySyncService(
 ) {
 
     @Transactional
-    fun sync(): StockCompanySyncResult {
-        val corpCodes = openDartCorpCodeFacade.fetchCorpCodes()
+    fun sync(limit: Int? = null): StockCompanySyncResult {
+        val removedUnlistedCount = stockCompanyRepository.deleteByIsListedFalse()
+        val listedCorpCodes = openDartCorpCodeFacade.fetchCorpCodes()
+            .filter { it.isListedCandidate() }
+        val corpCodes = listedCorpCodes
+            .let { items ->
+                limit?.let { boundedLimit ->
+                    items.take(boundedLimit)
+                } ?: items
+            }
         var insertedCount = 0
         var updatedCount = 0
+        val totalCount = corpCodes.size
 
-        corpCodes.forEach { item ->
+        logger.info(
+            "Starting stock company sync. listedCount={}, totalCount={}, limit={}, removedUnlistedCount={}",
+            listedCorpCodes.size,
+            totalCount,
+            limit,
+            removedUnlistedCount,
+        )
+
+        corpCodes.forEachIndexed { index, item ->
             val existing = stockCompanyRepository.findByCorpCode(item.corpCode)
 
             if (existing == null) {
@@ -33,16 +51,39 @@ class StockCompanySyncService(
                 stockCompanyRepository.save(existing.merge(item))
                 updatedCount += 1
             }
+
+            val processedCount = index + 1
+            if (processedCount == 1 || processedCount % PROGRESS_LOG_INTERVAL == 0 || processedCount == totalCount) {
+                logger.info(
+                    "Stock company sync progress. processedCount={}, totalCount={}, insertedCount={}, updatedCount={}",
+                    processedCount,
+                    totalCount,
+                    insertedCount,
+                    updatedCount,
+                )
+            }
         }
         val enrichmentResult = dividendSnapshotStockCompanyEnrichmentService.enrichMissingStockCodes()
+        logger.info(
+            "Completed stock company sync. totalCount={}, insertedCount={}, updatedCount={}, removedUnlistedCount={}, snapshotCandidateCount={}, snapshotEnrichedCount={}, snapshotSkippedCount={}",
+            totalCount,
+            insertedCount,
+            updatedCount,
+            removedUnlistedCount,
+            enrichmentResult.candidateCount,
+            enrichmentResult.enrichedCount,
+            enrichmentResult.skippedCount,
+        )
 
         return StockCompanySyncResult(
-            totalCount = corpCodes.size,
+            totalCount = totalCount,
             insertedCount = insertedCount,
             updatedCount = updatedCount,
+            removedUnlistedCount = removedUnlistedCount,
             snapshotCandidateCount = enrichmentResult.candidateCount,
             snapshotEnrichedCount = enrichmentResult.enrichedCount,
             snapshotSkippedCount = enrichmentResult.skippedCount,
+            appliedLimit = limit,
         )
     }
 
@@ -83,13 +124,23 @@ class StockCompanySyncService(
 
     private fun normalizeStockCode(stockCode: String?): String? =
         stockCode?.trim()?.takeUnless { it.isBlank() }
+
+    private fun OpenDartCorpCodeItem.isListedCandidate(): Boolean =
+        !normalizeStockCode(stockCode).isNullOrBlank()
+
+    companion object {
+        private val logger = LoggerFactory.getLogger(StockCompanySyncService::class.java)
+        private const val PROGRESS_LOG_INTERVAL = 10
+    }
 }
 
 data class StockCompanySyncResult(
     val totalCount: Int,
     val insertedCount: Int,
     val updatedCount: Int,
+    val removedUnlistedCount: Long,
     val snapshotCandidateCount: Int,
     val snapshotEnrichedCount: Int,
     val snapshotSkippedCount: Int,
+    val appliedLimit: Int? = null,
 )
