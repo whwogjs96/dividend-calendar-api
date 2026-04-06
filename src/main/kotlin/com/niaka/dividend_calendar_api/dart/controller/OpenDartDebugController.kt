@@ -1,10 +1,14 @@
 package com.niaka.dividend_calendar_api.dart.controller
 
+import com.niaka.dividend_calendar_api.dart.dto.OpenDartDividendBatchDebugItem
+import com.niaka.dividend_calendar_api.dart.dto.OpenDartDividendBatchDebugResponse
 import com.niaka.dividend_calendar_api.dart.dto.OpenDartDividendDebugResponse
 import com.niaka.dividend_calendar_api.dart.dto.OpenDartSnapshotDebugItem
 import com.niaka.dividend_calendar_api.dart.service.OpenDartDividendFacade
 import com.niaka.dividend_calendar_api.dividend.raw.application.DividendRawIngestionService
 import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSnapshotMaterializationService
+import com.niaka.dividend_calendar_api.stock.infrastructure.StockCompanyRepository
+import org.springframework.data.domain.PageRequest
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -16,6 +20,7 @@ class OpenDartDebugController(
     private val openDartDividendFacade: OpenDartDividendFacade,
     private val dividendRawIngestionService: DividendRawIngestionService,
     private val dividendSnapshotMaterializationService: DividendSnapshotMaterializationService,
+    private val stockCompanyRepository: StockCompanyRepository,
 ) {
 
     @GetMapping("/dividends")
@@ -68,6 +73,70 @@ class OpenDartDebugController(
                 )
             },
             items = items,
+        )
+    }
+
+    @GetMapping("/dividends/batch")
+    fun getDividendsBatch(
+        @RequestParam businessYear: Int,
+        @RequestParam(defaultValue = "11011") reportCode: String,
+        @RequestParam(defaultValue = "20") limit: Int,
+    ): OpenDartDividendBatchDebugResponse {
+        val companies = stockCompanyRepository.findAllByIsActiveTrueAndIsListedTrueOrderByIdAsc(
+            PageRequest.of(0, limit),
+        )
+
+        val results = companies.map { company ->
+            runCatching {
+                val items = openDartDividendFacade.fetchDividendItems(
+                    corpCode = company.corpCode,
+                    businessYear = businessYear,
+                    reportCode = reportCode,
+                )
+                val saveResult = dividendRawIngestionService.saveAll(
+                    corpCode = company.corpCode,
+                    businessYear = businessYear,
+                    reportCode = reportCode,
+                    items = items,
+                )
+                val snapshotResult = dividendSnapshotMaterializationService.materialize(
+                    corpCode = company.corpCode,
+                    businessYear = businessYear,
+                    reportCode = reportCode,
+                )
+
+                OpenDartDividendBatchDebugItem(
+                    corpCode = company.corpCode,
+                    stockCode = company.stockCode.orEmpty(),
+                    companyName = company.corpName,
+                    fetchedCount = items.size,
+                    savedCount = saveResult.savedCount,
+                    skippedCount = saveResult.skippedCount,
+                    snapshotCount = snapshotResult.snapshotCount,
+                    status = "SUCCESS",
+                )
+            }.getOrElse { error ->
+                OpenDartDividendBatchDebugItem(
+                    corpCode = company.corpCode,
+                    stockCode = company.stockCode.orEmpty(),
+                    companyName = company.corpName,
+                    status = "FAILED",
+                    errorMessage = error.message,
+                )
+            }
+        }
+
+        return OpenDartDividendBatchDebugResponse(
+            businessYear = businessYear,
+            reportCode = reportCode,
+            requestedLimit = limit,
+            processedCount = results.size,
+            successCount = results.count { it.status == "SUCCESS" },
+            failureCount = results.count { it.status == "FAILED" },
+            totalSavedCount = results.sumOf { it.savedCount },
+            totalSkippedCount = results.sumOf { it.skippedCount },
+            totalSnapshotCount = results.sumOf { it.snapshotCount },
+            items = results,
         )
     }
 }
