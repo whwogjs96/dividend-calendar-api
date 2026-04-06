@@ -56,8 +56,8 @@ class DividendSnapshotMaterializationService(
                         corpCode = snapshot.corpCode,
                         baseYear = snapshot.baseYear,
                         reportCode = snapshot.reportCode,
-                        shareType = snapshot.shareType.name,
-                        dividendType = snapshot.dividendType.name,
+                        shareType = snapshot.shareType,
+                        dividendType = snapshot.dividendType,
                     )
 
                 if (existing == null) {

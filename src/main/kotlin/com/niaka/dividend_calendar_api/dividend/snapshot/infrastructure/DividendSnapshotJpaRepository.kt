@@ -1,5 +1,7 @@
 package com.niaka.dividend_calendar_api.dividend.snapshot.infrastructure
 
+import com.niaka.dividend_calendar_api.dividend.domain.DividendType
+import com.niaka.dividend_calendar_api.dividend.domain.ShareType
 import com.niaka.dividend_calendar_api.dividend.snapshot.domain.DividendSnapshotEntity
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
@@ -11,8 +13,8 @@ interface DividendSnapshotJpaRepository : JpaRepository<DividendSnapshotEntity, 
         corpCode: String,
         baseYear: Int,
         reportCode: String,
-        shareType: String,
-        dividendType: String,
+        shareType: ShareType,
+        dividendType: DividendType,
     ): DividendSnapshotEntity?
 
     @Query(
