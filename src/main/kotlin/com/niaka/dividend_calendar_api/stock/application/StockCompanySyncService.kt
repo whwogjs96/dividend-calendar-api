@@ -19,11 +19,17 @@ class StockCompanySyncService(
 ) {
 
     @Transactional
-    fun sync(limit: Int? = null): StockCompanySyncResult {
+    fun sync(
+        limit: Int? = null,
+        query: String? = null,
+    ): StockCompanySyncResult {
         val removedUnlistedCount = stockCompanyRepository.deleteByIsListedFalse()
         val listedCorpCodes = openDartCorpCodeFacade.fetchCorpCodes()
             .filter { it.isListedCandidate() }
+        val filteredCorpCodes = listedCorpCodes
+            .filterByQuery(query)
         val corpCodes = listedCorpCodes
+            .let { filteredCorpCodes }
             .let { items ->
                 limit?.let { boundedLimit ->
                     items.take(boundedLimit)
@@ -34,10 +40,12 @@ class StockCompanySyncService(
         val totalCount = corpCodes.size
 
         logger.info(
-            "Starting stock company sync. listedCount={}, totalCount={}, limit={}, removedUnlistedCount={}",
+            "Starting stock company sync. listedCount={}, filteredCount={}, totalCount={}, limit={}, query={}, removedUnlistedCount={}",
             listedCorpCodes.size,
+            filteredCorpCodes.size,
             totalCount,
             limit,
+            query,
             removedUnlistedCount,
         )
 
@@ -65,11 +73,12 @@ class StockCompanySyncService(
         }
         val enrichmentResult = dividendSnapshotStockCompanyEnrichmentService.enrichMissingStockCodes()
         logger.info(
-            "Completed stock company sync. totalCount={}, insertedCount={}, updatedCount={}, removedUnlistedCount={}, snapshotCandidateCount={}, snapshotEnrichedCount={}, snapshotSkippedCount={}",
+            "Completed stock company sync. totalCount={}, insertedCount={}, updatedCount={}, removedUnlistedCount={}, query={}, snapshotCandidateCount={}, snapshotEnrichedCount={}, snapshotSkippedCount={}",
             totalCount,
             insertedCount,
             updatedCount,
             removedUnlistedCount,
+            query,
             enrichmentResult.candidateCount,
             enrichmentResult.enrichedCount,
             enrichmentResult.skippedCount,
@@ -84,6 +93,7 @@ class StockCompanySyncService(
             snapshotEnrichedCount = enrichmentResult.enrichedCount,
             snapshotSkippedCount = enrichmentResult.skippedCount,
             appliedLimit = limit,
+            appliedQuery = query?.trim()?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -128,6 +138,14 @@ class StockCompanySyncService(
     private fun OpenDartCorpCodeItem.isListedCandidate(): Boolean =
         !normalizeStockCode(stockCode).isNullOrBlank()
 
+    private fun List<OpenDartCorpCodeItem>.filterByQuery(query: String?): List<OpenDartCorpCodeItem> {
+        val normalizedQuery = query?.trim()?.lowercase()?.takeIf { it.isNotBlank() } ?: return this
+        return filter { item ->
+            item.corpName.lowercase().contains(normalizedQuery) ||
+                (item.stockCode?.lowercase()?.contains(normalizedQuery) == true)
+        }
+    }
+
     companion object {
         private val logger = LoggerFactory.getLogger(StockCompanySyncService::class.java)
         private const val PROGRESS_LOG_INTERVAL = 10
@@ -143,4 +161,5 @@ data class StockCompanySyncResult(
     val snapshotEnrichedCount: Int,
     val snapshotSkippedCount: Int,
     val appliedLimit: Int? = null,
+    val appliedQuery: String? = null,
 )

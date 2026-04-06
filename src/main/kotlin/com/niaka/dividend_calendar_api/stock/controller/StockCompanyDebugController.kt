@@ -16,6 +16,10 @@ class StockCompanyDebugController(
     @GetMapping("/sync")
     fun sync(
         @RequestParam(required = false) limit: Int?,
+        @RequestParam(required = false) query: String?,
     ): StockCompanySyncResult =
-        stockCompanySyncService.sync(limit)
+        stockCompanySyncService.sync(
+            limit = limit,
+            query = query,
+        )
 }

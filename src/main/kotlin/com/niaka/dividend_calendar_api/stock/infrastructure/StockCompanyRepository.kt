@@ -1,6 +1,7 @@
 package com.niaka.dividend_calendar_api.stock.infrastructure
 
 import com.niaka.dividend_calendar_api.stock.domain.StockCompanyEntity
+import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
@@ -10,6 +11,8 @@ interface StockCompanyRepository : JpaRepository<StockCompanyEntity, Long> {
     fun findByCorpCode(corpCode: String): StockCompanyEntity?
 
     fun deleteByIsListedFalse(): Long
+
+    fun findAllByIsActiveTrueAndIsListedTrueOrderByIdAsc(pageable: Pageable): List<StockCompanyEntity>
 
     @Query(
         """
