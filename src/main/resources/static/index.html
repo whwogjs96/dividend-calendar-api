@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dividend Estimate</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #15231c;
+            --muted: #61746a;
+            --sand: #f3efe5;
+            --panel: rgba(255, 252, 245, 0.88);
+            --line: rgba(21, 35, 28, 0.12);
+            --accent: #126a52;
+            --accent-strong: #0d4f3d;
+            --accent-soft: #dcefe8;
+            --warn: #8a4b12;
+            --shadow: 0 24px 60px rgba(27, 36, 31, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            font-family: "SUIT", "Pretendard", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(18, 106, 82, 0.18), transparent 28%),
+                radial-gradient(circle at bottom right, rgba(173, 129, 61, 0.14), transparent 26%),
+                linear-gradient(180deg, #fcfaf5 0%, var(--sand) 100%);
+        }
+
+        .shell {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 40px 20px 64px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 24px;
+            align-items: stretch;
+            margin-bottom: 24px;
+        }
+
+        .hero-copy,
+        .hero-meta,
+        .panel {
+            background: var(--panel);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+        }
+
+        .hero-copy {
+            padding: 32px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(18, 106, 82, 0.08);
+            color: var(--accent-strong);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        h1 {
+            margin: 0 0 14px;
+            font-family: "MaruBuri", "Iowan Old Style", serif;
+            font-size: clamp(34px, 5vw, 60px);
+            line-height: 0.96;
+            letter-spacing: -0.03em;
+        }
+
+        .hero-copy p {
+            margin: 0;
+            max-width: 620px;
+            color: var(--muted);
+            font-size: 17px;
+            line-height: 1.65;
+        }
+
+        .hero-meta {
+            display: grid;
+            gap: 16px;
+            padding: 24px;
+        }
+
+        .hero-meta-card {
+            padding: 18px;
+            border-radius: 22px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(242, 248, 245, 0.9));
+            border: 1px solid rgba(18, 106, 82, 0.12);
+        }
+
+        .hero-meta-label {
+            margin: 0 0 8px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .hero-meta-value {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 0.92fr 1.08fr;
+            gap: 24px;
+        }
+
+        .panel {
+            padding: 24px;
+        }
+
+        .panel h2 {
+            margin: 0 0 8px;
+            font-size: 22px;
+            letter-spacing: -0.03em;
+        }
+
+        .panel p {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        .stack {
+            display: grid;
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .search-form {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 120px;
+            gap: 12px;
+        }
+
+        .search-field,
+        .share-field {
+            display: grid;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        input {
+            width: 100%;
+            border: 1px solid rgba(21, 35, 28, 0.12);
+            border-radius: 16px;
+            padding: 14px 16px;
+            font-size: 15px;
+            color: var(--ink);
+            background: rgba(255, 255, 255, 0.92);
+            outline: none;
+            transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+        }
+
+        input:focus {
+            border-color: rgba(18, 106, 82, 0.46);
+            box-shadow: 0 0 0 4px rgba(18, 106, 82, 0.08);
+            transform: translateY(-1px);
+        }
+
+        button {
+            border: 0;
+            border-radius: 16px;
+            padding: 14px 18px;
+            font-size: 15px;
+            font-weight: 800;
+            color: #f9fdfb;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+            cursor: pointer;
+            transition: transform 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+            box-shadow: 0 18px 24px rgba(13, 79, 61, 0.18);
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.56;
+            cursor: default;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status {
+            min-height: 22px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .status.warn {
+            color: var(--warn);
+        }
+
+        .results {
+            display: grid;
+            gap: 10px;
+        }
+
+        .result-card {
+            width: 100%;
+            text-align: left;
+            padding: 16px 18px;
+            border-radius: 20px;
+            border: 1px solid rgba(21, 35, 28, 0.09);
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--ink);
+            box-shadow: none;
+        }
+
+        .result-card.active {
+            border-color: rgba(18, 106, 82, 0.28);
+            background: linear-gradient(180deg, rgba(220, 239, 232, 0.72), rgba(255, 255, 255, 0.96));
+        }
+
+        .result-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: baseline;
+        }
+
+        .result-name {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .result-code {
+            margin: 0;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .selected-card {
+            padding: 20px;
+            border-radius: 24px;
+            background: linear-gradient(135deg, rgba(18, 106, 82, 0.1), rgba(255, 255, 255, 0.85));
+            border: 1px solid rgba(18, 106, 82, 0.16);
+        }
+
+        .selected-title {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .selected-title h3 {
+            margin: 0;
+            font-size: 24px;
+            letter-spacing: -0.03em;
+        }
+
+        .selected-sub {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .metric {
+            padding: 18px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1px solid rgba(21, 35, 28, 0.08);
+        }
+
+        .metric-label {
+            margin: 0 0 8px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .metric-value {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+        }
+
+        .micro-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .micro {
+            padding: 14px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(21, 35, 28, 0.08);
+        }
+
+        .micro strong {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .micro span {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 960px) {
+            .hero,
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .search-form,
+            .metrics,
+            .micro-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .shell {
+                padding: 20px 14px 40px;
+            }
+
+            .hero-copy,
+            .hero-meta,
+            .panel {
+                border-radius: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="shell">
+    <section class="hero">
+        <article class="hero-copy">
+            <div class="eyebrow">Open DART 기반 예상 배당금</div>
+            <h1>회사 검색부터<br>예상 배당금 계산까지</h1>
+            <p>
+                상장사를 검색하고, 저장된 배당 스냅샷을 불러와 전년도 배당금과 최근 3년 평균 배당금을
+                기준으로 예상 수령액을 바로 계산합니다.
+            </p>
+        </article>
+        <aside class="hero-meta">
+            <div class="hero-meta-card">
+                <p class="hero-meta-label">검색 키</p>
+                <p class="hero-meta-value">회사명 + 종목코드</p>
+            </div>
+            <div class="hero-meta-card">
+                <p class="hero-meta-label">조회 키</p>
+                <p class="hero-meta-value">corpCode</p>
+            </div>
+            <div class="hero-meta-card">
+                <p class="hero-meta-label">계산 위치</p>
+                <p class="hero-meta-value">브라우저 즉시 계산</p>
+            </div>
+        </aside>
+    </section>
+
+    <section class="layout">
+        <article class="panel">
+            <h2>회사 검색</h2>
+            <p>회사명이나 종목코드로 검색한 뒤, 원하는 회사를 선택하세요.</p>
+
+            <div class="stack">
+                <form id="search-form" class="search-form">
+                    <div class="search-field">
+                        <label for="query">검색어</label>
+                        <input id="query" name="query" placeholder="예: 삼성전자 또는 005930" value="삼성">
+                    </div>
+                    <button id="search-button" type="submit">검색</button>
+                </form>
+
+                <div id="search-status" class="status">대기 중</div>
+                <div id="search-results" class="results"></div>
+            </div>
+        </article>
+
+        <article class="panel">
+            <h2>예상 배당금</h2>
+            <p>종목을 선택한 뒤 보유 주수를 입력하면 예상 배당금을 바로 계산합니다.</p>
+
+            <div class="stack">
+                <section id="selected-empty" class="selected-card">
+                    <div class="selected-title">
+                        <h3>선택된 회사 없음</h3>
+                    </div>
+                    <div class="selected-sub">왼쪽에서 회사를 검색해 선택하면 배당 스냅샷을 불러옵니다.</div>
+                </section>
+
+                <section id="selected-panel" class="selected-card hidden">
+                    <div class="selected-title">
+                        <h3 id="selected-name">-</h3>
+                        <div class="selected-sub" id="selected-code">-</div>
+                    </div>
+                    <div class="selected-sub" id="selected-meta">-</div>
+
+                    <div class="stack">
+                        <div class="share-field">
+                            <label for="shares">보유 주수</label>
+                            <input id="shares" type="number" min="0" step="1" value="100" placeholder="예: 100">
+                        </div>
+
+                        <div id="snapshot-status" class="status">회사를 선택하면 스냅샷을 불러옵니다.</div>
+
+                        <div class="metrics">
+                            <div class="metric">
+                                <p class="metric-label">전년도 기준 예상 배당금</p>
+                                <p class="metric-value" id="estimate-last-year">-</p>
+                            </div>
+                            <div class="metric">
+                                <p class="metric-label">3년 평균 기준 예상 배당금</p>
+                                <p class="metric-value" id="estimate-avg3y">-</p>
+                            </div>
+                        </div>
+
+                        <div class="micro-grid">
+                            <div class="micro">
+                                <strong>전년도 DPS</strong>
+                                <span id="dps-last-year">-</span>
+                            </div>
+                            <div class="micro">
+                                <strong>3년 평균 DPS</strong>
+                                <span id="dps-avg3y">-</span>
+                            </div>
+                            <div class="micro">
+                                <strong>기준 연도</strong>
+                                <span id="base-year">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </article>
+    </section>
+</main>
+
+<script>
+    const state = {
+        selectedCorpCode: null,
+        selectedItem: null,
+        snapshot: null,
+    };
+
+    const currencyFormat = new Intl.NumberFormat("ko-KR", {
+        maximumFractionDigits: 0,
+    });
+    const decimalFormat = new Intl.NumberFormat("ko-KR", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+    });
+
+    const searchForm = document.getElementById("search-form");
+    const queryInput = document.getElementById("query");
+    const searchButton = document.getElementById("search-button");
+    const searchStatus = document.getElementById("search-status");
+    const searchResults = document.getElementById("search-results");
+
+    const selectedEmpty = document.getElementById("selected-empty");
+    const selectedPanel = document.getElementById("selected-panel");
+    const selectedName = document.getElementById("selected-name");
+    const selectedCode = document.getElementById("selected-code");
+    const selectedMeta = document.getElementById("selected-meta");
+    const snapshotStatus = document.getElementById("snapshot-status");
+    const sharesInput = document.getElementById("shares");
+    const estimateLastYear = document.getElementById("estimate-last-year");
+    const estimateAvg3y = document.getElementById("estimate-avg3y");
+    const dpsLastYear = document.getElementById("dps-last-year");
+    const dpsAvg3y = document.getElementById("dps-avg3y");
+    const baseYear = document.getElementById("base-year");
+
+    function asCurrency(value) {
+        return `${currencyFormat.format(Math.round(Number(value || 0)))}원`;
+    }
+
+    function asDecimal(value) {
+        return decimalFormat.format(Number(value || 0));
+    }
+
+    function currentShares() {
+        const parsed = Number(sharesInput.value);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    }
+
+    function renderSearchResults(items) {
+        searchResults.innerHTML = "";
+
+        if (!items.length) {
+            const empty = document.createElement("div");
+            empty.className = "status warn";
+            empty.textContent = "검색 결과가 없습니다.";
+            searchResults.appendChild(empty);
+            return;
+        }
+
+        items.forEach((item) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "result-card";
+            if (state.selectedCorpCode === item.corpCode) {
+                button.classList.add("active");
+            }
+
+            const stockCode = item.stockCode && item.stockCode.trim() ? item.stockCode : "-";
+            button.innerHTML = `
+                <div class="result-top">
+                    <p class="result-name">${item.companyName}</p>
+                    <p class="result-code">${stockCode}</p>
+                </div>
+                <div class="selected-sub">corpCode ${item.corpCode}</div>
+            `;
+
+            button.addEventListener("click", async () => {
+                state.selectedCorpCode = item.corpCode;
+                state.selectedItem = item;
+                renderSearchResults(items);
+                await loadSnapshot(item);
+            });
+
+            searchResults.appendChild(button);
+        });
+    }
+
+    function renderSnapshot() {
+        const selectedItem = state.selectedItem;
+        const snapshot = state.snapshot;
+        const shares = currentShares();
+
+        if (!selectedItem) {
+            selectedEmpty.classList.remove("hidden");
+            selectedPanel.classList.add("hidden");
+            return;
+        }
+
+        selectedEmpty.classList.add("hidden");
+        selectedPanel.classList.remove("hidden");
+
+        if (!snapshot) {
+            selectedName.textContent = selectedItem.companyName;
+            selectedCode.textContent = selectedItem.stockCode && selectedItem.stockCode.trim() ? selectedItem.stockCode : selectedItem.corpCode;
+            selectedMeta.textContent = `corpCode ${selectedItem.corpCode}`;
+            dpsLastYear.textContent = "-";
+            dpsAvg3y.textContent = "-";
+            baseYear.textContent = "-";
+            estimateLastYear.textContent = "-";
+            estimateAvg3y.textContent = "-";
+            return;
+        }
+
+        selectedName.textContent = snapshot.companyName;
+        selectedCode.textContent = snapshot.stockCode && snapshot.stockCode.trim() ? snapshot.stockCode : state.selectedCorpCode;
+        selectedMeta.textContent = `${snapshot.dividendType} · ${snapshot.shareType} · 보고서 ${snapshot.reprtCode}`;
+
+        dpsLastYear.textContent = `${asDecimal(snapshot.lastYearDps)}원`;
+        dpsAvg3y.textContent = `${asDecimal(snapshot.avg3yDps)}원`;
+        baseYear.textContent = String(snapshot.baseYear);
+
+        estimateLastYear.textContent = asCurrency(shares * Number(snapshot.lastYearDps));
+        estimateAvg3y.textContent = asCurrency(shares * Number(snapshot.avg3yDps));
+    }
+
+    async function searchStocks(event) {
+        event.preventDefault();
+        const query = queryInput.value.trim();
+
+        if (!query) {
+            searchStatus.textContent = "검색어를 입력하세요.";
+            searchStatus.className = "status warn";
+            return;
+        }
+
+        searchButton.disabled = true;
+        searchStatus.textContent = "검색 중...";
+        searchStatus.className = "status";
+        searchResults.innerHTML = "";
+
+        try {
+            const response = await fetch(`/api/stocks?query=${encodeURIComponent(query)}&limit=20`);
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || "회사 검색에 실패했습니다.");
+            }
+
+            searchStatus.textContent = `${payload.count}건의 결과를 찾았습니다.`;
+            renderSearchResults(payload.items || []);
+        } catch (error) {
+            searchStatus.textContent = error.message || String(error);
+            searchStatus.className = "status warn";
+        } finally {
+            searchButton.disabled = false;
+        }
+    }
+
+    async function loadSnapshot(item) {
+        state.snapshot = null;
+        snapshotStatus.textContent = "배당 스냅샷을 불러오는 중...";
+        snapshotStatus.className = "status";
+        renderSnapshot();
+
+        try {
+            const response = await fetch(`/api/companies/${encodeURIComponent(item.corpCode)}/dividend`);
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || "배당 스냅샷 조회에 실패했습니다.");
+            }
+
+            state.snapshot = payload;
+            snapshotStatus.textContent = `마지막 동기화 시각: ${payload.lastSyncedAt}`;
+            snapshotStatus.className = "status";
+            renderSnapshot();
+        } catch (error) {
+            snapshotStatus.textContent = error.message || String(error);
+            snapshotStatus.className = "status warn";
+            renderSnapshot();
+        }
+    }
+
+    searchForm.addEventListener("submit", searchStocks);
+    sharesInput.addEventListener("input", renderSnapshot);
+</script>
+</body>
+</html>
