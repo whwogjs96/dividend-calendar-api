@@ -233,6 +233,33 @@ docker compose up -d
 
 ---
 
+## Available URLs
+
+현재 프로젝트에서 바로 사용할 수 있는 페이지와 API는 아래와 같습니다.
+
+### Pages
+- 실제 페이지: `http://localhost:8080/`
+- 회사 검색 디버그: `http://localhost:8080/stock-search-debug.html`
+- Open DART 디버그: `http://localhost:8080/open-dart-debug.html`
+
+### Debug APIs
+- DB 연결 확인: `GET /api/debug/db/ping`
+- 상장사 회사 마스터 sync: `GET /api/debug/stocks/sync`
+- 상장사 회사 마스터 일부 sync: `GET /api/debug/stocks/sync?limit=20`
+- 특정 회사만 회사 마스터 sync: `GET /api/debug/stocks/sync?query=삼성전자`
+- 회사 검색 디버그: `GET /api/debug/stocks/search?query=삼성&limit=20`
+- 단건 배당 raw/snapshot 적재: `GET /api/debug/open-dart/dividends?corpCode={corpCode}&businessYear=2025&reportCode=11011`
+- 배치 배당 raw/snapshot 적재: `GET /api/debug/open-dart/dividends/batch?businessYear=2025&reportCode=11011&limit=20`
+
+### Production APIs
+- 회사 검색: `GET /api/stocks?query=삼성&limit=20`
+- 회사 배당 snapshot 조회: `GET /api/companies/{corpCode}/dividend`
+
+### Maintenance Note
+- 앞으로 URL이 추가되거나 변경되면 이 섹션을 기준으로 같이 업데이트합니다.
+
+---
+
 ## Suggested Project Structure
 
 ```text
