@@ -15,7 +15,11 @@ class SecurityConfig {
             .authorizeHttpRequests { authorize ->
                 authorize
                     .requestMatchers(
+                        "/",
+                        "/index.html",
                         "/api/debug/**",
+                        "/api/stocks",
+                        "/api/companies/*/dividend",
                         "/stock-search-debug.html",
                         "/open-dart-debug.html",
                     ).permitAll()
