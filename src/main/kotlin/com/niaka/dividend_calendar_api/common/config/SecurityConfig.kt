@@ -20,6 +20,7 @@ class SecurityConfig {
                         "/api/debug/**",
                         "/api/stocks",
                         "/api/companies/*/dividend",
+                        "/api/companies/*/overview",
                         "/stock-search-debug.html",
                         "/open-dart-debug.html",
                     ).permitAll()

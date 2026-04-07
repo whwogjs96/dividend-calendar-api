@@ -118,7 +118,6 @@
 
 - 배당캘린더 조회
 - 배당락일 / 지급일 캘린더 제공
-- 실시간 시세 반영
 - 해외 주식 지원
 - 증권사 계좌 자동 연동
 - 실제 보유 주식 자동 동기화
@@ -211,6 +210,9 @@ spring.datasource.url=jdbc:postgresql://localhost:5432/dividend_calendar
 spring.datasource.username=postgres
 spring.datasource.password=postgres
 open-dart.api-key=YOUR_OPEN_DART_API_KEY
+market-quote.provider=fallback
+market-quote.app-key=
+market-quote.app-secret=
 ```
 
 설명:
@@ -218,6 +220,9 @@ open-dart.api-key=YOUR_OPEN_DART_API_KEY
 - `spring.datasource.username`: 로컬 DB 계정
 - `spring.datasource.password`: 로컬 DB 비밀번호
 - `open-dart.api-key`: Open DART API 키
+- `market-quote.provider`: 현재가 소스 (`fallback` 또는 `kis`)
+- `market-quote.app-key`: 한국투자 Open API 앱키
+- `market-quote.app-secret`: 한국투자 Open API 앱시크릿
 
 `local.properties`는 `.gitignore`에 포함되어 있으므로 Git에 올라가지 않습니다.
 
@@ -254,9 +259,14 @@ docker compose up -d
 ### Production APIs
 - 회사 검색: `GET /api/stocks?query=삼성&limit=20`
 - 회사 배당 snapshot 조회: `GET /api/companies/{corpCode}/dividend`
+- 회사 개요 조회: `GET /api/companies/{corpCode}/overview`
 
 ### Maintenance Note
 - 앞으로 URL이 추가되거나 변경되면 이 섹션을 기준으로 같이 업데이트합니다.
+
+## TODO
+
+- 한국투자 Open API 연동으로 실제 현재가 조회 연결
 
 ---
 

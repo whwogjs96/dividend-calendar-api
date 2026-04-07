@@ -6,12 +6,14 @@ import com.niaka.dividend_calendar_api.dart.client.OpenDartDividendClient
 import com.niaka.dividend_calendar_api.dart.client.dto.OpenDartDividendItemResponse
 import com.niaka.dividend_calendar_api.dart.client.dto.OpenDartDividendResponse
 import com.niaka.dividend_calendar_api.dart.config.OpenDartProperties
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 
 @Component
 class OpenDartDividendRestClient(
+    @Qualifier("openDartRestClient")
     private val openDartRestClient: RestClient,
     private val openDartProperties: OpenDartProperties,
 ) : OpenDartDividendClient {
