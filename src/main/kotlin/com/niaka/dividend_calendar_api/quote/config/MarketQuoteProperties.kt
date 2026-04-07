@@ -8,8 +8,9 @@ data class MarketQuoteProperties(
     val baseUrl: String = "https://openapi.koreainvestment.com:9443",
     val appKey: String = "",
     val appSecret: String = "",
-    val connectTimeoutMillis: Int = 3000,
-    val readTimeoutMillis: Int = 5000,
+    val connectTimeoutMillis: Int = 10000,
+    val readTimeoutMillis: Int = 10000,
+    val maskCredentials: Boolean = true,
     val marketOpenCacheSeconds: Long = 300,
     val marketClosedCacheSeconds: Long = 43200,
 )

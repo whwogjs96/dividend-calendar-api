@@ -29,10 +29,11 @@ class KoreaInvestmentCurrentPriceClient(
 
     init {
         logger.info(
-            "KIS config state: provider={}, appKeyPresent={}, appSecretPresent={}",
+            "KIS config state: provider={}, appKeyPresent={}, appSecretPresent={}, maskCredentials={}",
             properties.provider,
             properties.appKey.isNotBlank(),
             properties.appSecret.isNotBlank(),
+            properties.maskCredentials,
         )
     }
 
@@ -145,7 +146,19 @@ class KoreaInvestmentCurrentPriceClient(
 
     private fun snippet(body: String?): String {
         val normalized = body?.replace("\\s+".toRegex(), " ")?.trim().orEmpty()
-        return if (normalized.length <= 280) normalized else normalized.take(280) + "..."
+        val value = if (properties.maskCredentials) maskCredentials(normalized) else normalized
+        return if (value.length <= 280) value else value.take(280) + "..."
+    }
+
+    private fun maskCredentials(body: String): String {
+        if (body.isBlank()) {
+            return body
+        }
+
+        return body
+            .replace(Regex("\"access_token\"\\s*:\\s*\"[^\"]+\""), "\"access_token\":\"***MASKED***\"")
+            .replace(Regex("\"appkey\"\\s*:\\s*\"[^\"]+\""), "\"appkey\":\"***MASKED***\"")
+            .replace(Regex("\"appsecret\"\\s*:\\s*\"[^\"]+\""), "\"appsecret\":\"***MASKED***\"")
     }
 
     private data class AccessTokenCache(

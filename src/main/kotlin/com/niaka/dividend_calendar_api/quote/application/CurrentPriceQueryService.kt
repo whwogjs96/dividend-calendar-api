@@ -2,7 +2,6 @@ package com.niaka.dividend_calendar_api.quote.application
 
 import com.niaka.dividend_calendar_api.common.error.ApiException
 import com.niaka.dividend_calendar_api.common.error.ErrorCode
-import com.niaka.dividend_calendar_api.dividend.application.port.out.LoadDividendSnapshotPort
 import com.niaka.dividend_calendar_api.quote.application.port.`in`.GetCurrentPriceUseCase
 import com.niaka.dividend_calendar_api.quote.application.port.out.LoadLiveCurrentPricePort
 import com.niaka.dividend_calendar_api.quote.config.MarketQuoteProperties
@@ -22,7 +21,6 @@ import java.util.concurrent.ConcurrentHashMap
 class CurrentPriceQueryService(
     private val stockCompanyRepository: StockCompanyRepository,
     private val loadLiveCurrentPricePort: LoadLiveCurrentPricePort,
-    private val loadDividendSnapshotPort: LoadDividendSnapshotPort,
     private val properties: MarketQuoteProperties,
 ) : GetCurrentPriceUseCase {
 
@@ -48,7 +46,6 @@ class CurrentPriceQueryService(
         }
 
         val livePrice = loadLiveCurrentPricePort.loadByStockCode(stockCode)
-        val snapshot = loadDividendSnapshotPort.loadByCorpCode(normalizedCorpCode)
 
         val quote = if (livePrice != null) {
             CurrentPriceQuote(

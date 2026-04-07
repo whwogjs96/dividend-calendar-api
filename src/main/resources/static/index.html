@@ -649,11 +649,12 @@
             };
         }
 
+        const dividendAvailable = Boolean(item.overview.dividendAvailable);
         const currentPrice = item.overview.currentPrice === null || item.overview.currentPrice === undefined
             ? null
             : Number(item.overview.currentPrice);
-        const lastYearDps = Number(item.overview.lastYearDps || 0);
-        const avg3yDps = Number(item.overview.avg3yDps || 0);
+        const lastYearDps = dividendAvailable ? Number(item.overview.lastYearDps || 0) : 0;
+        const avg3yDps = dividendAvailable ? Number(item.overview.avg3yDps || 0) : 0;
         const shares = Number(item.shares || 0);
         const investmentAmount = currentPrice === null ? 0 : currentPrice * shares;
         const lastYearDividend = lastYearDps * shares;
@@ -753,6 +754,7 @@
             const stockCode = item.stockCode && item.stockCode.trim() ? item.stockCode : "-";
             const loadingText = item.loading ? "데이터를 불러오는 중..." : "";
             const hasOverview = Boolean(item.overview);
+            const dividendAvailable = Boolean(item.overview?.dividendAvailable);
             const metrics = toMetrics(item);
 
             card.innerHTML = `
@@ -791,26 +793,26 @@
                         <div>
                             <span class="estimate-title">전년도 기준</span>
                             <div class="estimate-detail">
-                                <span data-last-year-dps>${hasOverview ? `주당 ${asDecimal(item.overview.lastYearDps)}` : "-"}</span>
-                                <span data-last-year-yield>${hasOverview && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -"}</span>
+                                <span data-last-year-dps>${hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.lastYearDps)}` : "배당 데이터 없음"}</span>
+                                <span data-last-year-yield>${hasOverview && dividendAvailable && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -"}</span>
                             </div>
                         </div>
-                        <div class="estimate-amount" data-last-year-estimate>${hasOverview ? asCurrency(metrics.lastYearDividend) : "-"}</div>
+                        <div class="estimate-amount" data-last-year-estimate>${hasOverview && dividendAvailable ? asCurrency(metrics.lastYearDividend) : "-"}</div>
                     </div>
                     <div class="estimate-row">
                         <div>
                             <span class="estimate-title">3년 평균 기준</span>
                             <div class="estimate-detail">
-                                <span data-avg3y-dps>${hasOverview ? `주당 ${asDecimal(item.overview.avg3yDps)}` : "-"}</span>
-                                <span data-avg3y-yield>${hasOverview && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -"}</span>
+                                <span data-avg3y-dps>${hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.avg3yDps)}` : "배당 데이터 없음"}</span>
+                                <span data-avg3y-yield>${hasOverview && dividendAvailable && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -"}</span>
                             </div>
                         </div>
-                        <div class="estimate-amount" data-avg3y-estimate>${hasOverview ? asCurrency(metrics.avg3yDividend) : "-"}</div>
+                        <div class="estimate-amount" data-avg3y-estimate>${hasOverview && dividendAvailable ? asCurrency(metrics.avg3yDividend) : "-"}</div>
                     </div>
                 </div>
                 <div class="card-meta" data-loading ${loadingText ? "" : "hidden"}>${loadingText}</div>
                 <div class="card-error" data-error ${item.error ? "" : "hidden"}>${item.error || ""}</div>
-                <div class="card-meta" data-meta ${hasOverview ? "" : "hidden"}>${hasOverview ? `기준 연도 ${item.overview.baseYear} · 시세 기준 ${item.overview.priceAsOf}` : ""}</div>
+                <div class="card-meta" data-meta ${hasOverview ? "" : "hidden"}>${hasOverview ? `${dividendAvailable ? `기준 연도 ${item.overview.baseYear}` : "배당 데이터 없음"} · 시세 기준 ${item.overview.priceAsOf}` : ""}</div>
             `;
 
             portfolioList.appendChild(card);
@@ -831,6 +833,7 @@
         }
 
         const hasOverview = Boolean(item.overview);
+        const dividendAvailable = Boolean(item.overview?.dividendAvailable);
         const metrics = toMetrics(item);
 
         const companyNameNode = card.querySelector("[data-company-name]");
@@ -864,27 +867,27 @@
         }
 
         if (lastYearDpsNode) {
-            lastYearDpsNode.textContent = hasOverview ? `주당 ${asDecimal(item.overview.lastYearDps)}` : "-";
+            lastYearDpsNode.textContent = hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.lastYearDps)}` : "배당 데이터 없음";
         }
 
         if (lastYearYieldNode) {
-            lastYearYieldNode.textContent = hasOverview && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -";
+            lastYearYieldNode.textContent = hasOverview && dividendAvailable && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -";
         }
 
         if (lastYearEstimateNode) {
-            lastYearEstimateNode.textContent = hasOverview ? asCurrency(metrics.lastYearDividend) : "-";
+            lastYearEstimateNode.textContent = hasOverview && dividendAvailable ? asCurrency(metrics.lastYearDividend) : "-";
         }
 
         if (avg3yDpsNode) {
-            avg3yDpsNode.textContent = hasOverview ? `주당 ${asDecimal(item.overview.avg3yDps)}` : "-";
+            avg3yDpsNode.textContent = hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.avg3yDps)}` : "배당 데이터 없음";
         }
 
         if (avg3yYieldNode) {
-            avg3yYieldNode.textContent = hasOverview && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -";
+            avg3yYieldNode.textContent = hasOverview && dividendAvailable && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -";
         }
 
         if (avg3yEstimateNode) {
-            avg3yEstimateNode.textContent = hasOverview ? asCurrency(metrics.avg3yDividend) : "-";
+            avg3yEstimateNode.textContent = hasOverview && dividendAvailable ? asCurrency(metrics.avg3yDividend) : "-";
         }
 
         if (loadingNode instanceof HTMLElement) {
@@ -900,7 +903,7 @@
         if (metaNode instanceof HTMLElement) {
             metaNode.hidden = !hasOverview;
             metaNode.textContent = hasOverview
-                ? `기준 연도 ${item.overview.baseYear} · 시세 기준 ${item.overview.priceAsOf}`
+                ? `${dividendAvailable ? `기준 연도 ${item.overview.baseYear}` : "배당 데이터 없음"} · 시세 기준 ${item.overview.priceAsOf}`
                 : "";
         }
 
@@ -978,8 +981,10 @@
             portfolioEntry.error = null;
             portfolioEntry.companyName = payload.companyName || portfolioEntry.companyName;
             portfolioEntry.stockCode = payload.stockCode || portfolioEntry.stockCode;
-            portfolioStatus.textContent = "계산 가능한 종목을 불러왔습니다.";
-            portfolioStatus.className = "portfolio-status";
+            portfolioStatus.textContent = payload.dividendAvailable
+                ? "계산 가능한 종목을 불러왔습니다."
+                : "현재가는 표시되지만 배당 데이터가 없는 종목이 포함되어 있습니다.";
+            portfolioStatus.className = payload.dividendAvailable ? "portfolio-status" : "portfolio-status warn";
         } catch (error) {
             portfolioEntry.loading = false;
             portfolioEntry.error = error.message || String(error);
