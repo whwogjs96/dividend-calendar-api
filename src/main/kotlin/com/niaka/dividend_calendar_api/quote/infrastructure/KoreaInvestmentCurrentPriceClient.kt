@@ -43,54 +43,85 @@ class KoreaInvestmentCurrentPriceClient(
             return null
         }
 
-        logger.info("KIS quote request started. stockCode={}", stockCode)
+        val totalAttempts = properties.retryCount.coerceAtLeast(0) + 1
+        var lastError: Throwable? = null
 
-        return runCatching {
-            val accessToken = getAccessToken()
-            val response = marketQuoteRestClient.get()
-                .uri { uriBuilder ->
-                    uriBuilder
-                        .path("/uapi/domestic-stock/v1/quotations/inquire-price")
-                        .queryParam("FID_COND_MRKT_DIV_CODE", "J")
-                        .queryParam("FID_INPUT_ISCD", stockCode)
-                        .build()
-                }
-                .header("authorization", "Bearer $accessToken")
-                .header("appkey", properties.appKey)
-                .header("appsecret", properties.appSecret)
-                .header("tr_id", "FHKST01010100")
-                .retrieve()
-                .toEntity(String::class.java)
-
+        repeat(totalAttempts) { index ->
+            val attempt = index + 1
             logger.info(
-                "KIS quote response received. stockCode={}, status={}, body={}",
+                "KIS quote request started. stockCode={}, attempt={}/{}",
                 stockCode,
-                response.statusCode.value(),
-                snippet(response.body),
+                attempt,
+                totalAttempts,
             )
 
-            val body = response.body.orEmpty()
-            val parsed = objectMapper.readValue(body, KoreaInvestmentCurrentPriceResponse::class.java)
-            val price = parsed.output?.stockCurrentPrice
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.toBigDecimal()
+            val result = runCatching {
+                val accessToken = getAccessToken()
+                val response = marketQuoteRestClient.get()
+                    .uri { uriBuilder ->
+                        uriBuilder
+                            .path("/uapi/domestic-stock/v1/quotations/inquire-price")
+                            .queryParam("FID_COND_MRKT_DIV_CODE", "J")
+                            .queryParam("FID_INPUT_ISCD", stockCode)
+                            .build()
+                    }
+                    .header("authorization", "Bearer $accessToken")
+                    .header("appkey", properties.appKey)
+                    .header("appsecret", properties.appSecret)
+                    .header("tr_id", "FHKST01010100")
+                    .retrieve()
+                    .toEntity(String::class.java)
 
-            if (price == null) {
-                logger.warn(
-                    "KIS quote response parsed without price. stockCode={}, status={}, body={}",
+                logger.info(
+                    "KIS quote response received. stockCode={}, attempt={}, status={}, body={}",
                     stockCode,
+                    attempt,
                     response.statusCode.value(),
-                    snippet(body),
+                    snippet(response.body),
                 )
-            } else {
-                logger.info("KIS quote parsed successfully. stockCode={}, currentPrice={}", stockCode, price)
+
+                val body = response.body.orEmpty()
+                val parsed = objectMapper.readValue(body, KoreaInvestmentCurrentPriceResponse::class.java)
+                val price = parsed.output?.stockCurrentPrice
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.toBigDecimal()
+
+                if (price == null) {
+                    logger.warn(
+                        "KIS quote response parsed without price. stockCode={}, attempt={}, status={}, body={}",
+                        stockCode,
+                        attempt,
+                        response.statusCode.value(),
+                        snippet(body),
+                    )
+                } else {
+                    logger.info(
+                        "KIS quote parsed successfully. stockCode={}, attempt={}, currentPrice={}",
+                        stockCode,
+                        attempt,
+                        price,
+                    )
+                }
+
+                price
             }
 
-            price
-        }.onFailure { error ->
-            logger.warn("Failed to load live current price for stockCode={}", stockCode, error)
-        }.getOrNull()
+            if (result.isSuccess) {
+                return result.getOrNull()
+            }
+
+            lastError = result.exceptionOrNull()
+            logger.warn(
+                "Failed to load live current price for stockCode={}, attempt={}/{}",
+                stockCode,
+                attempt,
+                totalAttempts,
+                lastError,
+            )
+        }
+
+        return null
     }
 
     private fun isConfigured(): Boolean =

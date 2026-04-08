@@ -49,7 +49,13 @@ class DividendSnapshotMaterializationService(
                     dividendType = snapshot.dividendType,
                 )
             }
-            .mapNotNull { (_, duplicates) -> duplicates.maxByOrNull { it.lastSyncedAt } }
+            .mapNotNull { (_, duplicates) ->
+                duplicates.maxWithOrNull(
+                    compareBy<DividendSnapshotEntity> { it.lastYearDps }
+                        .thenBy { it.avg3yDps }
+                        .thenBy { it.lastSyncedAt },
+                )
+            }
             .map { snapshot ->
                 val existing = dividendSnapshotJpaRepository
                     .findByCorpCodeAndBaseYearAndReportCodeAndShareTypeAndDividendType(
@@ -137,6 +143,7 @@ class DividendSnapshotMaterializationService(
         val normalized = lowercase()
         return when {
             normalized.contains("우선") -> ShareType.PREFERRED
+            normalized.contains("종류주") -> ShareType.PREFERRED
             normalized.contains("preferred") -> ShareType.PREFERRED
             normalized.isBlank() -> ShareType.UNKNOWN
             else -> ShareType.COMMON

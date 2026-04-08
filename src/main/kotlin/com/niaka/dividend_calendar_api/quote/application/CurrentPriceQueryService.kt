@@ -9,7 +9,6 @@ import com.niaka.dividend_calendar_api.quote.domain.CurrentPriceQuote
 import com.niaka.dividend_calendar_api.quote.domain.CurrentPriceSource
 import com.niaka.dividend_calendar_api.stock.infrastructure.StockCompanyRepository
 import org.springframework.stereotype.Service
-import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -47,7 +46,7 @@ class CurrentPriceQueryService(
 
         val livePrice = loadLiveCurrentPricePort.loadByStockCode(stockCode)
 
-        val quote = if (livePrice != null) {
+        val quote = if (livePrice != null && livePrice > java.math.BigDecimal.ZERO) {
             CurrentPriceQuote(
                 stockCode = stockCode,
                 currentPrice = livePrice,
@@ -65,10 +64,14 @@ class CurrentPriceQueryService(
             )
         }
 
-        cache[stockCode] = CachedQuote(
-            quote = quote,
-            expiresAt = calculateExpiry(now),
-        )
+        if (quote.source == CurrentPriceSource.LIVE) {
+            cache[stockCode] = CachedQuote(
+                quote = quote,
+                expiresAt = calculateExpiry(now),
+            )
+        } else {
+            cache.remove(stockCode)
+        }
 
         return quote
     }

@@ -10,7 +10,7 @@
 
 `dividend-calendar-api`는 국내 주식 배당금 계산 서비스의 백엔드 서버입니다.
 
-이 서버는 Open DART 공시 데이터를 기반으로 회사 정보와 배당 관련 이력을 관리하고,
+이 서버는 KRX 상장종목정보와 Open DART 공시 데이터를 조합해 회사 정보와 배당 관련 이력을 관리하고,
 사용자가 조회한 종목에 대해서만 필요한 배당 데이터를 수집·저장합니다.
 
 클라이언트는 저장된 데이터를 기반으로 다음 기능을 사용할 수 있습니다.
@@ -37,8 +37,9 @@
 ## Main Responsibilities
 
 ### 1. Company Data Management
-- Open DART 고유번호 파일을 기반으로 회사 기본 정보를 저장합니다
-- 종목코드, 회사명, 법인 구분 등 검색에 필요한 메타데이터를 관리합니다
+- KRX 상장종목정보 API를 기준으로 현재 상장 종목만 회사 마스터에 저장합니다
+- Open DART 고유번호 파일과 조인하여 배당 API 호출에 필요한 `corpCode`를 함께 관리합니다
+- 종목코드, 회사명, 시장 구분 등 검색에 필요한 메타데이터를 관리합니다
 
 ### 2. Dividend Data Collection
 - Open DART의 배당 관련 공시 데이터를 조회합니다
@@ -58,12 +59,13 @@
 
 ## Data Source
 
-초기 MVP의 배당 데이터 소스는 **Open DART**입니다.
+초기 MVP에서 회사 검색 마스터는 **금융위원회_KRX상장종목정보 API**를 사용하고,
+배당 데이터 원천은 **Open DART**를 사용합니다.
 
 주요 활용 대상은 다음과 같습니다.
 
-- 고유번호 API: 회사 기본정보 적재용
-- 기업개황 API: 회사 메타데이터 보강용
+- KRX상장종목정보 API: 상장 종목 검색 마스터 적재용
+- Open DART 고유번호 API: `stockCode -> corpCode` 매핑용
 - 배당에 관한 사항 API: 주당배당금 등 계산 기준 데이터 수집용
 - 공시검색 API: 변경 공시 감지 및 재수집 대상 판별용
 
@@ -134,7 +136,8 @@ MVP 단계에서는 전 종목 배당 데이터를 초기에 일괄 적재하지
 대신 아래 전략으로 동작합니다.
 
 ### 1. 초기 적재
-- 회사 기본정보만 데이터베이스에 저장합니다
+- KRX 상장종목정보 API에서 현재 상장 종목 목록을 수집합니다
+- Open DART 고유번호 파일과 조인하여 `corpCode`가 연결된 회사만 저장합니다
 - 종목 검색이 가능하도록 최소 메타데이터를 준비합니다
 
 ### 2. 조회 시 적재
@@ -210,6 +213,7 @@ spring.datasource.url=jdbc:postgresql://localhost:5432/dividend_calendar
 spring.datasource.username=postgres
 spring.datasource.password=postgres
 open-dart.api-key=YOUR_OPEN_DART_API_KEY
+krx-listed.service-key=YOUR_KRX_LISTED_SERVICE_KEY
 market-quote.provider=fallback
 market-quote.app-key=
 market-quote.app-secret=
@@ -220,6 +224,7 @@ market-quote.app-secret=
 - `spring.datasource.username`: 로컬 DB 계정
 - `spring.datasource.password`: 로컬 DB 비밀번호
 - `open-dart.api-key`: Open DART API 키
+- `krx-listed.service-key`: 공공데이터포털 KRX상장종목정보 서비스 키
 - `market-quote.provider`: 현재가 소스 (`fallback` 또는 `kis`)
 - `market-quote.app-key`: 한국투자 Open API 앱키
 - `market-quote.app-secret`: 한국투자 Open API 앱시크릿

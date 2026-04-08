@@ -765,7 +765,7 @@
                     </div>
                     <div class="portfolio-controls">
                         <div class="shares-box">
-                            <label for="shares-${item.corpCode}">보유 주수</label>
+                            <label for="shares-${item.corpCode}">보유 주식수</label>
                             <input
                                 id="shares-${item.corpCode}"
                                 class="shares-input"
@@ -955,7 +955,7 @@
             corpCode: item.corpCode,
             companyName: item.companyName,
             stockCode: item.stockCode || "",
-            shares: 100,
+            shares: 0,
             overview: null,
             loading: true,
             error: null,

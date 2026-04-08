@@ -4,6 +4,8 @@ import com.niaka.dividend_calendar_api.dart.client.dto.OpenDartCorpCodeItem
 import com.niaka.dividend_calendar_api.dart.service.OpenDartCorpCodeFacade
 import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSnapshotStockCompanyEnrichmentResult
 import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSnapshotStockCompanyEnrichmentService
+import com.niaka.dividend_calendar_api.krx.client.dto.KrxListedStockItem
+import com.niaka.dividend_calendar_api.krx.service.KrxListedStockFacade
 import com.niaka.dividend_calendar_api.stock.domain.StockCompanyEntity
 import com.niaka.dividend_calendar_api.stock.infrastructure.StockCompanyRepository
 import org.slf4j.LoggerFactory
@@ -13,6 +15,7 @@ import java.time.OffsetDateTime
 
 @Service
 class StockCompanySyncService(
+    private val krxListedStockFacade: KrxListedStockFacade,
     private val openDartCorpCodeFacade: OpenDartCorpCodeFacade,
     private val stockCompanyRepository: StockCompanyRepository,
     private val dividendSnapshotStockCompanyEnrichmentService: DividendSnapshotStockCompanyEnrichmentService,
@@ -23,34 +26,60 @@ class StockCompanySyncService(
         limit: Int? = null,
         query: String? = null,
     ): StockCompanySyncResult {
-        val removedUnlistedCount = stockCompanyRepository.deleteByIsListedFalse()
-        val listedCorpCodes = openDartCorpCodeFacade.fetchCorpCodes()
-            .filter { it.isListedCandidate() }
-        val filteredCorpCodes = listedCorpCodes
-            .filterByQuery(query)
-        val corpCodes = listedCorpCodes
-            .let { filteredCorpCodes }
-            .let { items ->
-                limit?.let { boundedLimit ->
-                    items.take(boundedLimit)
-                } ?: items
+        val krxListedStocks = krxListedStockFacade.fetchListedStocks()
+        val openDartCorpCodes = openDartCorpCodeFacade.fetchCorpCodes()
+        val dartByStockCode = openDartCorpCodes
+            .mapNotNull { item ->
+                normalizeStockCode(item.stockCode)?.let { stockCode -> stockCode to item }
             }
+            .toMap()
+
+        val filteredListedStocks = krxListedStocks.items
+            .filterByQuery(query)
+        val joinedCompanies = filteredListedStocks.mapNotNull { item ->
+            dartByStockCode[normalizeStockCode(item.stockCode)]?.let { dartItem ->
+                JoinedListedCompany(
+                    krx = item,
+                    dart = dartItem,
+                )
+            }
+        }
+        val companies = joinedCompanies.let { items ->
+            limit?.let { boundedLimit ->
+                items.take(boundedLimit)
+            } ?: items
+        }
+
+        val removedCount = if (query.isNullOrBlank() && limit == null) {
+            val currentCount = stockCompanyRepository.count()
+            if (currentCount > 0) {
+                stockCompanyRepository.deleteAllInBatch()
+            }
+            currentCount
+        } else {
+            0L
+        }
+
+        val unmatchedCorpCodeCount = filteredListedStocks.size - joinedCompanies.size
         var insertedCount = 0
         var updatedCount = 0
-        val totalCount = corpCodes.size
+        val totalCount = companies.size
 
         logger.info(
-            "Starting stock company sync. listedCount={}, filteredCount={}, totalCount={}, limit={}, query={}, removedUnlistedCount={}",
-            listedCorpCodes.size,
-            filteredCorpCodes.size,
+            "Starting stock company sync. krxBaseDate={}, krxTotalCount={}, filteredCount={}, matchedCount={}, unmatchedCorpCodeCount={}, totalCount={}, limit={}, query={}, removedCount={}",
+            krxListedStocks.baseDate,
+            krxListedStocks.totalCount,
+            filteredListedStocks.size,
+            joinedCompanies.size,
+            unmatchedCorpCodeCount,
             totalCount,
             limit,
             query,
-            removedUnlistedCount,
+            removedCount,
         )
 
-        corpCodes.forEachIndexed { index, item ->
-            val existing = stockCompanyRepository.findByCorpCode(item.corpCode)
+        companies.forEachIndexed { index, item ->
+            val existing = stockCompanyRepository.findByCorpCode(item.dart.corpCode)
 
             if (existing == null) {
                 stockCompanyRepository.save(item.toEntity())
@@ -73,11 +102,13 @@ class StockCompanySyncService(
         }
         val enrichmentResult = dividendSnapshotStockCompanyEnrichmentService.enrichMissingStockCodes()
         logger.info(
-            "Completed stock company sync. totalCount={}, insertedCount={}, updatedCount={}, removedUnlistedCount={}, query={}, snapshotCandidateCount={}, snapshotEnrichedCount={}, snapshotSkippedCount={}",
+            "Completed stock company sync. krxBaseDate={}, totalCount={}, insertedCount={}, updatedCount={}, unmatchedCorpCodeCount={}, removedCount={}, query={}, snapshotCandidateCount={}, snapshotEnrichedCount={}, snapshotSkippedCount={}",
+            krxListedStocks.baseDate,
             totalCount,
             insertedCount,
             updatedCount,
-            removedUnlistedCount,
+            unmatchedCorpCodeCount,
+            removedCount,
             query,
             enrichmentResult.candidateCount,
             enrichmentResult.enrichedCount,
@@ -88,63 +119,72 @@ class StockCompanySyncService(
             totalCount = totalCount,
             insertedCount = insertedCount,
             updatedCount = updatedCount,
-            removedUnlistedCount = removedUnlistedCount,
+            unmatchedCorpCodeCount = unmatchedCorpCodeCount,
+            removedCount = removedCount,
             snapshotCandidateCount = enrichmentResult.candidateCount,
             snapshotEnrichedCount = enrichmentResult.enrichedCount,
             snapshotSkippedCount = enrichmentResult.skippedCount,
             appliedLimit = limit,
             appliedQuery = query?.trim()?.takeIf { it.isNotBlank() },
+            sourceBaseDate = krxListedStocks.baseDate,
         )
     }
 
-    private fun OpenDartCorpCodeItem.toEntity(): StockCompanyEntity {
+    private fun JoinedListedCompany.toEntity(): StockCompanyEntity {
         val now = OffsetDateTime.now()
         return StockCompanyEntity(
-            corpCode = corpCode,
-            stockCode = normalizeStockCode(stockCode),
-            corpName = corpName.trim(),
-            corpCls = inferCorpCls(stockCode),
-            modifyDate = modifyDate,
-            isListed = !stockCode.isNullOrBlank(),
+            corpCode = dart.corpCode,
+            stockCode = normalizeStockCode(krx.stockCode),
+            corpName = displayName(),
+            corpCls = krx.marketCategory?.trim(),
+            modifyDate = dart.modifyDate,
+            isListed = true,
             isActive = true,
             createdAt = now,
             updatedAt = now,
         )
     }
 
-    private fun StockCompanyEntity.merge(item: OpenDartCorpCodeItem): StockCompanyEntity =
+    private fun StockCompanyEntity.merge(item: JoinedListedCompany): StockCompanyEntity =
         StockCompanyEntity(
             id = id,
             corpCode = corpCode,
-            stockCode = normalizeStockCode(item.stockCode),
-            corpName = item.corpName.trim(),
-            corpCls = inferCorpCls(item.stockCode),
-            modifyDate = item.modifyDate,
-            isListed = !item.stockCode.isNullOrBlank(),
+            stockCode = normalizeStockCode(item.krx.stockCode),
+            corpName = item.displayName(),
+            corpCls = item.krx.marketCategory?.trim(),
+            modifyDate = item.dart.modifyDate,
+            isListed = true,
             isActive = true,
             createdAt = createdAt,
             updatedAt = OffsetDateTime.now(),
         )
 
-    private fun inferCorpCls(stockCode: String?): String? =
-        stockCode
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-            ?.let { "LISTED" }
+    private fun JoinedListedCompany.displayName(): String =
+        krx.itemName.trim().takeIf { it.isNotBlank() }
+            ?: krx.corporationName.trim().takeIf { it.isNotBlank() }
+            ?: dart.corpName.trim()
 
     private fun normalizeStockCode(stockCode: String?): String? =
-        stockCode?.trim()?.takeUnless { it.isBlank() }
+        stockCode
+            ?.trim()
+            ?.takeUnless { it.isBlank() }
+            ?.replace(Regex("[^0-9]"), "")
+            ?.takeIf { it.isNotBlank() }
+            ?.padStart(6, '0')
 
-    private fun OpenDartCorpCodeItem.isListedCandidate(): Boolean =
-        !normalizeStockCode(stockCode).isNullOrBlank()
-
-    private fun List<OpenDartCorpCodeItem>.filterByQuery(query: String?): List<OpenDartCorpCodeItem> {
+    private fun List<KrxListedStockItem>.filterByQuery(query: String?): List<KrxListedStockItem> {
         val normalizedQuery = query?.trim()?.lowercase()?.takeIf { it.isNotBlank() } ?: return this
         return filter { item ->
-            item.corpName.lowercase().contains(normalizedQuery) ||
-                (item.stockCode?.lowercase()?.contains(normalizedQuery) == true)
+            item.itemName.lowercase().contains(normalizedQuery) ||
+                item.corporationName.lowercase().contains(normalizedQuery) ||
+                item.stockCode.lowercase().contains(normalizedQuery)
         }
     }
+
+    private data class JoinedListedCompany(
+        val krx: KrxListedStockItem,
+        val dart: OpenDartCorpCodeItem,
+    )
 
     companion object {
         private val logger = LoggerFactory.getLogger(StockCompanySyncService::class.java)
@@ -156,10 +196,12 @@ data class StockCompanySyncResult(
     val totalCount: Int,
     val insertedCount: Int,
     val updatedCount: Int,
-    val removedUnlistedCount: Long,
+    val unmatchedCorpCodeCount: Int,
+    val removedCount: Long,
     val snapshotCandidateCount: Int,
     val snapshotEnrichedCount: Int,
     val snapshotSkippedCount: Int,
     val appliedLimit: Int? = null,
     val appliedQuery: String? = null,
+    val sourceBaseDate: String? = null,
 )

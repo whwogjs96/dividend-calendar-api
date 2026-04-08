@@ -7,7 +7,22 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 
 interface DividendSnapshotJpaRepository : JpaRepository<DividendSnapshotEntity, Long> {
-    fun findTopByCorpCodeOrderByLastSyncedAtDesc(corpCode: String): DividendSnapshotEntity?
+    @Query(
+        """
+        select s
+        from DividendSnapshotEntity s
+        where s.corpCode = :corpCode
+        order by
+            case
+                when s.shareType = com.niaka.dividend_calendar_api.dividend.domain.ShareType.COMMON then 0
+                when s.shareType = com.niaka.dividend_calendar_api.dividend.domain.ShareType.PREFERRED then 1
+                else 2
+            end,
+            s.baseYear desc,
+            s.lastSyncedAt desc
+        """,
+    )
+    fun findPreferredOverviewSnapshotByCorpCode(corpCode: String): List<DividendSnapshotEntity>
 
     fun findByCorpCodeAndBaseYearAndReportCodeAndShareTypeAndDividendType(
         corpCode: String,
