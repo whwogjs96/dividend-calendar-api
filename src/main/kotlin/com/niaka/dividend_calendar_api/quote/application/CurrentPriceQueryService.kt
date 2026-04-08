@@ -69,8 +69,14 @@ class CurrentPriceQueryService(
                 quote = quote,
                 expiresAt = calculateExpiry(now),
             )
-        } else {
-            cache.remove(stockCode)
+            return quote
+        }
+
+        if (cached != null && cached.quote.currentPrice != null) {
+            return cached.quote.copy(
+                cached = true,
+                source = CurrentPriceSource.STALE_CACHE,
+            )
         }
 
         return quote

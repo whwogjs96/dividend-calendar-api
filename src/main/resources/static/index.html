@@ -354,6 +354,24 @@
             font-weight: 700;
         }
 
+        .purchase-input {
+            text-align: right;
+            font-weight: 700;
+            padding: 0 0 6px;
+            border: 0;
+            border-bottom: 1px solid rgba(22, 59, 92, 0.22);
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+            font-size: 16px;
+        }
+
+        .purchase-input:focus {
+            transform: none;
+            border-color: rgba(22, 59, 92, 0.44);
+            box-shadow: none;
+        }
+
         .remove-button {
             padding: 12px 14px;
             background: rgba(166, 69, 57, 0.08);
@@ -362,7 +380,11 @@
             font-weight: 800;
         }
 
-        .stats-grid {
+        .current-row {
+            margin-bottom: 10px;
+        }
+
+        .purchase-row {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
@@ -388,6 +410,65 @@
             font-size: 18px;
             font-weight: 900;
             letter-spacing: -0.03em;
+        }
+
+        .stat-subvalue {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .current-stat-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .current-stat-main {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .current-stat-main .stat-label,
+        .current-stat-main .stat-value {
+            margin: 0;
+        }
+
+        .current-stat-source {
+            flex: 0 0 auto;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .inline-price-input {
+            display: flex;
+            align-items: end;
+            gap: 10px;
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .inline-price-label {
+            flex: 0 0 auto;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .inline-price-field {
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .inline-price-unit {
+            flex: 0 0 auto;
+            color: var(--muted);
         }
 
         .estimate-list {
@@ -465,8 +546,18 @@
 
             .search-form,
             .summary-grid,
-            .stats-grid {
+            .purchase-row {
                 grid-template-columns: 1fr;
+            }
+
+            .current-stat-box,
+            .current-stat-main {
+                display: block;
+            }
+
+            .current-stat-source {
+                display: block;
+                margin-top: 8px;
             }
 
             .portfolio-controls {
@@ -629,6 +720,21 @@
         return `${percentFormat.format(Number(value || 0))}%`;
     }
 
+    function priceSourceLabel(overview) {
+        if (!overview) {
+            return "-";
+        }
+
+        switch (overview.priceSource) {
+            case "LIVE":
+                return "실시간";
+            case "STALE_CACHE":
+                return "최근 조회가";
+            default:
+                return "조회 실패";
+        }
+    }
+
     function portfolioItem(corpCode) {
         return state.portfolio.find((item) => item.corpCode === corpCode);
     }
@@ -641,6 +747,7 @@
         if (!item.overview) {
             return {
                 currentPrice: null,
+                purchasePrice: null,
                 investmentAmount: 0,
                 lastYearDividend: 0,
                 avg3yDividend: 0,
@@ -653,17 +760,21 @@
         const currentPrice = item.overview.currentPrice === null || item.overview.currentPrice === undefined
             ? null
             : Number(item.overview.currentPrice);
+        const purchasePrice = item.purchasePrice === null || item.purchasePrice === undefined || item.purchasePrice === ""
+            ? null
+            : Number(item.purchasePrice);
         const lastYearDps = dividendAvailable ? Number(item.overview.lastYearDps || 0) : 0;
         const avg3yDps = dividendAvailable ? Number(item.overview.avg3yDps || 0) : 0;
         const shares = Number(item.shares || 0);
-        const investmentAmount = currentPrice === null ? 0 : currentPrice * shares;
+        const investmentAmount = purchasePrice === null ? 0 : purchasePrice * shares;
         const lastYearDividend = lastYearDps * shares;
         const avg3yDividend = avg3yDps * shares;
-        const lastYearYield = currentPrice && currentPrice > 0 ? (lastYearDps / currentPrice) * 100 : 0;
-        const avg3yYield = currentPrice && currentPrice > 0 ? (avg3yDps / currentPrice) * 100 : 0;
+        const lastYearYield = purchasePrice && purchasePrice > 0 ? (lastYearDps / purchasePrice) * 100 : 0;
+        const avg3yYield = purchasePrice && purchasePrice > 0 ? (avg3yDps / purchasePrice) * 100 : 0;
 
         return {
             currentPrice,
+            purchasePrice,
             investmentAmount,
             lastYearDividend,
             avg3yDividend,
@@ -778,14 +889,33 @@
                         <button type="button" class="remove-button" data-remove-corp-code="${item.corpCode}">제거</button>
                     </div>
                 </div>
-                <div class="stats-grid">
+                <div class="current-row">
+                    <div class="stat-box current-stat-box">
+                        <div class="current-stat-main">
+                            <p class="stat-label">현재가</p>
+                            <p class="stat-value" data-current-price>${hasOverview ? asOptionalCurrency(metrics.currentPrice) : "-"}</p>
+                        </div>
+                        <div class="current-stat-source" data-price-source>${hasOverview ? priceSourceLabel(item.overview) : "-"}</div>
+                    </div>
+                </div>
+                <div class="purchase-row">
                     <div class="stat-box">
-                        <p class="stat-label">현재가</p>
-                        <p class="stat-value" data-current-price>${hasOverview ? asOptionalCurrency(metrics.currentPrice) : "-"}</p>
+                        <div class="inline-price-input">
+                            <span class="inline-price-label">주당 구매 금액:</span>
+                            <input
+                                id="purchase-price-${item.corpCode}"
+                                class="purchase-input inline-price-field"
+                                type="text"
+                                inputmode="numeric"
+                                value="${item.purchasePrice || ""}"
+                                data-purchase-corp-code="${item.corpCode}"
+                            >
+                            <span class="inline-price-unit">원</span>
+                        </div>
                     </div>
                     <div class="stat-box">
                         <p class="stat-label">투자 금액</p>
-                        <p class="stat-value" data-investment-amount>${hasOverview && metrics.currentPrice !== null ? asCurrency(metrics.investmentAmount) : "-"}</p>
+                        <p class="stat-value" data-investment-amount>${hasOverview && metrics.purchasePrice !== null ? asCurrency(metrics.investmentAmount) : "-"}</p>
                     </div>
                 </div>
                 <div class="estimate-list">
@@ -794,7 +924,7 @@
                             <span class="estimate-title">전년도 기준</span>
                             <div class="estimate-detail">
                                 <span data-last-year-dps>${hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.lastYearDps)}` : "배당 데이터 없음"}</span>
-                                <span data-last-year-yield>${hasOverview && dividendAvailable && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -"}</span>
+                                <span data-last-year-yield>${hasOverview && dividendAvailable && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -"}</span>
                             </div>
                         </div>
                         <div class="estimate-amount" data-last-year-estimate>${hasOverview && dividendAvailable ? asCurrency(metrics.lastYearDividend) : "-"}</div>
@@ -804,7 +934,7 @@
                             <span class="estimate-title">3년 평균 기준</span>
                             <div class="estimate-detail">
                                 <span data-avg3y-dps>${hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.avg3yDps)}` : "배당 데이터 없음"}</span>
-                                <span data-avg3y-yield>${hasOverview && dividendAvailable && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -"}</span>
+                                <span data-avg3y-yield>${hasOverview && dividendAvailable && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -"}</span>
                             </div>
                         </div>
                         <div class="estimate-amount" data-avg3y-estimate>${hasOverview && dividendAvailable ? asCurrency(metrics.avg3yDividend) : "-"}</div>
@@ -838,7 +968,9 @@
 
         const companyNameNode = card.querySelector("[data-company-name]");
         const stockCodeNode = card.querySelector("[data-stock-code]");
+        const purchaseInputNode = card.querySelector("[data-purchase-corp-code]");
         const currentPriceNode = card.querySelector("[data-current-price]");
+        const priceSourceNode = card.querySelector("[data-price-source]");
         const investmentAmountNode = card.querySelector("[data-investment-amount]");
         const lastYearDpsNode = card.querySelector("[data-last-year-dps]");
         const lastYearYieldNode = card.querySelector("[data-last-year-yield]");
@@ -858,12 +990,20 @@
             stockCodeNode.textContent = item.stockCode && item.stockCode.trim() ? item.stockCode : "-";
         }
 
+        if (purchaseInputNode instanceof HTMLInputElement) {
+            purchaseInputNode.value = item.purchasePrice || "";
+        }
+
         if (currentPriceNode) {
             currentPriceNode.textContent = hasOverview ? asOptionalCurrency(metrics.currentPrice) : "-";
         }
 
+        if (priceSourceNode) {
+            priceSourceNode.textContent = hasOverview ? priceSourceLabel(item.overview) : "-";
+        }
+
         if (investmentAmountNode) {
-            investmentAmountNode.textContent = hasOverview && metrics.currentPrice !== null ? asCurrency(metrics.investmentAmount) : "-";
+            investmentAmountNode.textContent = hasOverview && metrics.purchasePrice !== null ? asCurrency(metrics.investmentAmount) : "-";
         }
 
         if (lastYearDpsNode) {
@@ -871,7 +1011,7 @@
         }
 
         if (lastYearYieldNode) {
-            lastYearYieldNode.textContent = hasOverview && dividendAvailable && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -";
+            lastYearYieldNode.textContent = hasOverview && dividendAvailable && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -";
         }
 
         if (lastYearEstimateNode) {
@@ -883,7 +1023,7 @@
         }
 
         if (avg3yYieldNode) {
-            avg3yYieldNode.textContent = hasOverview && dividendAvailable && metrics.currentPrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -";
+            avg3yYieldNode.textContent = hasOverview && dividendAvailable && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -";
         }
 
         if (avg3yEstimateNode) {
@@ -956,6 +1096,7 @@
             companyName: item.companyName,
             stockCode: item.stockCode || "",
             shares: 0,
+            purchasePrice: "",
             overview: null,
             loading: true,
             error: null,
@@ -981,6 +1122,11 @@
             portfolioEntry.error = null;
             portfolioEntry.companyName = payload.companyName || portfolioEntry.companyName;
             portfolioEntry.stockCode = payload.stockCode || portfolioEntry.stockCode;
+            if ((!portfolioEntry.purchasePrice || Number(portfolioEntry.purchasePrice) <= 0) &&
+                payload.currentPrice !== null &&
+                payload.currentPrice !== undefined) {
+                portfolioEntry.purchasePrice = Number(payload.currentPrice);
+            }
             portfolioStatus.textContent = payload.dividendAvailable
                 ? "계산 가능한 종목을 불러왔습니다."
                 : "현재가는 표시되지만 배당 데이터가 없는 종목이 포함되어 있습니다.";
@@ -1007,6 +1153,17 @@
         refreshPortfolioCard(corpCode);
     }
 
+    function updatePurchasePrice(corpCode, value) {
+        const target = portfolioItem(corpCode);
+        if (!target) {
+            return;
+        }
+
+        const normalized = String(value).replace(/[^\d]/g, "");
+        target.purchasePrice = normalized ? Number(normalized) : "";
+        refreshPortfolioCard(corpCode);
+    }
+
     function removePortfolioItem(corpCode) {
         state.portfolio = state.portfolio.filter((item) => item.corpCode !== corpCode);
         if (!state.portfolio.length) {
@@ -1026,11 +1183,15 @@
         }
 
         const corpCode = target.dataset.corpCode;
-        if (!corpCode) {
+        if (corpCode) {
+            updateShares(corpCode, target.value);
             return;
         }
 
-        updateShares(corpCode, target.value);
+        const purchaseCorpCode = target.dataset.purchaseCorpCode;
+        if (purchaseCorpCode) {
+            updatePurchasePrice(purchaseCorpCode, target.value);
+        }
     });
 
     portfolioList.addEventListener("click", (event) => {

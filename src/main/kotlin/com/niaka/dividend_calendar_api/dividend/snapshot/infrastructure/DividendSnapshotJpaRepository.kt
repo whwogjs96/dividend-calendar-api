@@ -19,6 +19,12 @@ interface DividendSnapshotJpaRepository : JpaRepository<DividendSnapshotEntity, 
                 else 2
             end,
             s.baseYear desc,
+            case
+                when s.dividendType = com.niaka.dividend_calendar_api.dividend.domain.DividendType.FINAL then 0
+                when s.dividendType = com.niaka.dividend_calendar_api.dividend.domain.DividendType.HALF_YEAR then 1
+                when s.dividendType = com.niaka.dividend_calendar_api.dividend.domain.DividendType.QUARTER then 2
+                else 3
+            end,
             s.lastSyncedAt desc
         """,
     )
