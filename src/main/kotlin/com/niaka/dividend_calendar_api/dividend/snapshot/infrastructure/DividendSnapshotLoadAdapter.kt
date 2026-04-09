@@ -1,7 +1,10 @@
 package com.niaka.dividend_calendar_api.dividend.snapshot.infrastructure
 
 import com.niaka.dividend_calendar_api.dividend.application.port.out.LoadDividendSnapshotPort
+import com.niaka.dividend_calendar_api.dividend.domain.DividendType
 import com.niaka.dividend_calendar_api.dividend.domain.DividendSnapshot
+import com.niaka.dividend_calendar_api.dividend.domain.ShareType
+import com.niaka.dividend_calendar_api.dividend.snapshot.domain.DividendSnapshotEntity
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
 import java.time.Year
@@ -13,7 +16,14 @@ class DividendSnapshotLoadAdapter(
 
     override fun loadByCorpCode(corpCode: String): DividendSnapshot? {
         val entities = dividendSnapshotJpaRepository
-            .findPreferredOverviewSnapshotByCorpCode(corpCode)
+            .findPreferredOverviewSnapshotByCorpCode(
+                corpCode = corpCode,
+                commonShareType = ShareType.COMMON,
+                preferredShareType = ShareType.PREFERRED,
+                finalDividendType = DividendType.FINAL,
+                halfYearDividendType = DividendType.HALF_YEAR,
+                quarterDividendType = DividendType.QUARTER,
+            )
         val entity = selectOverviewSnapshot(entities)
             ?: return null
 
@@ -35,8 +45,8 @@ class DividendSnapshotLoadAdapter(
     }
 
     private fun selectOverviewSnapshot(
-        entities: List<com.niaka.dividend_calendar_api.dividend.snapshot.domain.DividendSnapshotEntity>,
-    ): com.niaka.dividend_calendar_api.dividend.snapshot.domain.DividendSnapshotEntity? {
+        entities: List<DividendSnapshotEntity>,
+    ): DividendSnapshotEntity? {
         val primary = entities.firstOrNull() ?: return null
         val previousYear = Year.now().value - 1
         val twoYearsAgo = previousYear - 1

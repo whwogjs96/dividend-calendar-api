@@ -5,6 +5,7 @@ import com.niaka.dividend_calendar_api.dividend.domain.ShareType
 import com.niaka.dividend_calendar_api.dividend.snapshot.domain.DividendSnapshotEntity
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 
 interface DividendSnapshotJpaRepository : JpaRepository<DividendSnapshotEntity, Long> {
     @Query(
@@ -14,21 +15,28 @@ interface DividendSnapshotJpaRepository : JpaRepository<DividendSnapshotEntity, 
         where s.corpCode = :corpCode
         order by
             case
-                when s.shareType = com.niaka.dividend_calendar_api.dividend.domain.ShareType.COMMON then 0
-                when s.shareType = com.niaka.dividend_calendar_api.dividend.domain.ShareType.PREFERRED then 1
+                when s.shareType = :commonShareType then 0
+                when s.shareType = :preferredShareType then 1
                 else 2
             end,
             s.baseYear desc,
             case
-                when s.dividendType = com.niaka.dividend_calendar_api.dividend.domain.DividendType.FINAL then 0
-                when s.dividendType = com.niaka.dividend_calendar_api.dividend.domain.DividendType.HALF_YEAR then 1
-                when s.dividendType = com.niaka.dividend_calendar_api.dividend.domain.DividendType.QUARTER then 2
+                when s.dividendType = :finalDividendType then 0
+                when s.dividendType = :halfYearDividendType then 1
+                when s.dividendType = :quarterDividendType then 2
                 else 3
             end,
             s.lastSyncedAt desc
         """,
     )
-    fun findPreferredOverviewSnapshotByCorpCode(corpCode: String): List<DividendSnapshotEntity>
+    fun findPreferredOverviewSnapshotByCorpCode(
+        @Param("corpCode") corpCode: String,
+        @Param("commonShareType") commonShareType: ShareType,
+        @Param("preferredShareType") preferredShareType: ShareType,
+        @Param("finalDividendType") finalDividendType: DividendType,
+        @Param("halfYearDividendType") halfYearDividendType: DividendType,
+        @Param("quarterDividendType") quarterDividendType: DividendType,
+    ): List<DividendSnapshotEntity>
 
     fun findByCorpCodeAndBaseYearAndReportCodeAndShareTypeAndDividendType(
         corpCode: String,

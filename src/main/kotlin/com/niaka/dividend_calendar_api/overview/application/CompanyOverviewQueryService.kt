@@ -1,7 +1,10 @@
 package com.niaka.dividend_calendar_api.overview.application
 
-import com.niaka.dividend_calendar_api.dividend.application.port.out.LoadDividendSnapshotPort
+import com.niaka.dividend_calendar_api.common.error.ApiException
+import com.niaka.dividend_calendar_api.common.error.ErrorCode
 import com.niaka.dividend_calendar_api.dividend.application.DividendAnnualReportRefreshService
+import com.niaka.dividend_calendar_api.dividend.application.port.out.LoadDividendSnapshotPort
+import com.niaka.dividend_calendar_api.dividend.domain.DividendSnapshot
 import com.niaka.dividend_calendar_api.overview.dto.CompanyOverviewResponse
 import com.niaka.dividend_calendar_api.quote.application.port.`in`.GetCurrentPriceUseCase
 import com.niaka.dividend_calendar_api.stock.infrastructure.StockCompanyRepository
@@ -19,8 +22,8 @@ class CompanyOverviewQueryService(
     override fun getByCorpCode(corpCode: String): CompanyOverviewResponse {
         val normalizedCorpCode = corpCode.trim()
         val stockCompany = stockCompanyRepository.findByCorpCode(normalizedCorpCode)
-            ?: throw com.niaka.dividend_calendar_api.common.error.ApiException(
-                com.niaka.dividend_calendar_api.common.error.ErrorCode.STOCK_NOT_FOUND,
+            ?: throw ApiException(
+                ErrorCode.STOCK_NOT_FOUND,
                 "회사를 찾을 수 없습니다.",
             )
         var dividend = loadDividendSnapshotPort.loadByCorpCode(normalizedCorpCode)
@@ -55,7 +58,7 @@ class CompanyOverviewQueryService(
     }
 
     private fun shouldRefreshAnnualSnapshot(
-        dividend: com.niaka.dividend_calendar_api.dividend.domain.DividendSnapshot?,
+        dividend: DividendSnapshot?,
     ): Boolean {
         if (dividend == null) {
             return true
