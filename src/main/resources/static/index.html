@@ -942,7 +942,7 @@
                 </div>
                 <div class="card-meta" data-loading ${loadingText ? "" : "hidden"}>${loadingText}</div>
                 <div class="card-error" data-error ${item.error ? "" : "hidden"}>${item.error || ""}</div>
-                <div class="card-meta" data-meta ${hasOverview ? "" : "hidden"}>${hasOverview ? `${dividendAvailable ? `기준 연도 ${item.overview.baseYear}` : "배당 데이터 없음"} · 시세 기준 ${item.overview.priceAsOf}` : ""}</div>
+                <div class="card-meta" data-meta ${hasOverview ? "" : "hidden"}>${hasOverview ? `${dividendAvailable ? (item.overview.basisLabel || `기준 연도 ${item.overview.baseYear}`) : "배당 데이터 없음"} · 시세 기준 ${item.overview.priceAsOf}` : ""}</div>
             `;
 
             portfolioList.appendChild(card);
@@ -1043,7 +1043,7 @@
         if (metaNode instanceof HTMLElement) {
             metaNode.hidden = !hasOverview;
             metaNode.textContent = hasOverview
-                ? `${dividendAvailable ? `기준 연도 ${item.overview.baseYear}` : "배당 데이터 없음"} · 시세 기준 ${item.overview.priceAsOf}`
+                ? `${dividendAvailable ? (item.overview.basisLabel || `기준 연도 ${item.overview.baseYear}`) : "배당 데이터 없음"} · 시세 기준 ${item.overview.priceAsOf}`
                 : "";
         }
 

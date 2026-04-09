@@ -38,6 +38,12 @@ interface DividendSnapshotJpaRepository : JpaRepository<DividendSnapshotEntity, 
         dividendType: DividendType,
     ): DividendSnapshotEntity?
 
+    fun existsByCorpCodeAndBaseYearAndDividendType(
+        corpCode: String,
+        baseYear: Int,
+        dividendType: DividendType,
+    ): Boolean
+
     @Query(
         """
         select s
