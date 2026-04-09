@@ -12,6 +12,8 @@ interface StockCompanyRepository : JpaRepository<StockCompanyEntity, Long> {
 
     fun deleteByIsListedFalse(): Long
 
+    fun findAllByIsActiveTrueAndIsListedTrueOrderByIdAsc(): List<StockCompanyEntity>
+
     fun findAllByIsActiveTrueAndIsListedTrueOrderByIdAsc(pageable: Pageable): List<StockCompanyEntity>
 
     @Query(
