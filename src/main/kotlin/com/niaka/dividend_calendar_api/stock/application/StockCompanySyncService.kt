@@ -1,11 +1,11 @@
 package com.niaka.dividend_calendar_api.stock.application
 
-import com.niaka.dividend_calendar_api.dart.client.dto.OpenDartCorpCodeItem
-import com.niaka.dividend_calendar_api.dart.service.OpenDartCorpCodeFacade
+import com.niaka.dividend_calendar_api.dart.infrastructure.client.dto.OpenDartCorpCodeItem
+import com.niaka.dividend_calendar_api.dart.application.OpenDartCorpCodeFacade
 import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSnapshotStockCompanyEnrichmentResult
 import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSnapshotStockCompanyEnrichmentService
-import com.niaka.dividend_calendar_api.krx.client.dto.KrxListedStockItem
-import com.niaka.dividend_calendar_api.krx.service.KrxListedStockFacade
+import com.niaka.dividend_calendar_api.krx.infrastructure.client.dto.KrxListedStockItem
+import com.niaka.dividend_calendar_api.krx.application.KrxListedStockFacade
 import com.niaka.dividend_calendar_api.stock.domain.StockCompanyEntity
 import com.niaka.dividend_calendar_api.stock.infrastructure.StockCompanyRepository
 import org.slf4j.LoggerFactory

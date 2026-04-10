@@ -2,7 +2,7 @@ package com.niaka.dividend_calendar_api.dividend.application
 
 import com.niaka.dividend_calendar_api.common.error.ApiException
 import com.niaka.dividend_calendar_api.common.error.ErrorCode
-import com.niaka.dividend_calendar_api.dart.service.OpenDartDividendFacade
+import com.niaka.dividend_calendar_api.dart.application.OpenDartDividendFacade
 import com.niaka.dividend_calendar_api.dividend.domain.DividendType
 import com.niaka.dividend_calendar_api.dividend.raw.application.DividendRawIngestionService
 import com.niaka.dividend_calendar_api.dividend.snapshot.application.DividendSnapshotMaterializationService

@@ -1,6 +1,6 @@
 package com.niaka.dividend_calendar_api.dividend.raw.application
 
-import com.niaka.dividend_calendar_api.dart.client.dto.OpenDartDividendItemResponse
+import com.niaka.dividend_calendar_api.dart.infrastructure.client.dto.OpenDartDividendItemResponse
 import com.niaka.dividend_calendar_api.dividend.raw.domain.DividendRawRecordEntity
 import com.niaka.dividend_calendar_api.dividend.raw.domain.DividendRawSaveResult
 import com.niaka.dividend_calendar_api.dividend.raw.infrastructure.DividendRawRecordRepository

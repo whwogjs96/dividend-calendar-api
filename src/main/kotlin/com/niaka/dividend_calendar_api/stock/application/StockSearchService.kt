@@ -4,8 +4,8 @@ import com.niaka.dividend_calendar_api.common.error.ApiException
 import com.niaka.dividend_calendar_api.common.error.ErrorCode
 import com.niaka.dividend_calendar_api.stock.application.port.`in`.SearchStocksUseCase
 import com.niaka.dividend_calendar_api.stock.application.port.out.LoadStocksPort
-import com.niaka.dividend_calendar_api.stock.dto.StockSearchItemResponse
-import com.niaka.dividend_calendar_api.stock.dto.StockSearchResponse
+import com.niaka.dividend_calendar_api.stock.infrastructure.web.dto.StockSearchItemResponse
+import com.niaka.dividend_calendar_api.stock.infrastructure.web.dto.StockSearchResponse
 import org.springframework.stereotype.Service
 
 @Service

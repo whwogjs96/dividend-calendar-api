@@ -6,7 +6,7 @@ import com.niaka.dividend_calendar_api.dividend.application.DividendAnnualReport
 import com.niaka.dividend_calendar_api.dividend.application.port.`in`.GetDividendSnapshotUseCase
 import com.niaka.dividend_calendar_api.dividend.application.port.out.LoadDividendSnapshotPort
 import com.niaka.dividend_calendar_api.dividend.domain.DividendSnapshot
-import com.niaka.dividend_calendar_api.dividend.dto.DividendSnapshotResponse
+import com.niaka.dividend_calendar_api.dividend.infrastructure.web.dto.DividendSnapshotResponse
 import org.springframework.stereotype.Service
 
 @Service

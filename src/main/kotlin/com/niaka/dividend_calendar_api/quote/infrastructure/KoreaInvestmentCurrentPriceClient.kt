@@ -2,6 +2,8 @@ package com.niaka.dividend_calendar_api.quote.infrastructure
 
 import com.niaka.dividend_calendar_api.quote.application.port.out.LoadLiveCurrentPricePort
 import com.niaka.dividend_calendar_api.quote.config.MarketQuoteProperties
+import com.niaka.dividend_calendar_api.quote.infrastructure.client.dto.KoreaInvestmentCurrentPriceResponse
+import com.niaka.dividend_calendar_api.quote.infrastructure.client.dto.KoreaInvestmentTokenResponse
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.http.MediaType

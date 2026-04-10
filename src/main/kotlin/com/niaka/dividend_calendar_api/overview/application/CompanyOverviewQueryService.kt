@@ -5,7 +5,7 @@ import com.niaka.dividend_calendar_api.common.error.ErrorCode
 import com.niaka.dividend_calendar_api.dividend.application.DividendAnnualReportRefreshService
 import com.niaka.dividend_calendar_api.dividend.application.port.out.LoadDividendSnapshotPort
 import com.niaka.dividend_calendar_api.dividend.domain.DividendSnapshot
-import com.niaka.dividend_calendar_api.overview.dto.CompanyOverviewResponse
+import com.niaka.dividend_calendar_api.overview.infrastructure.web.dto.CompanyOverviewResponse
 import com.niaka.dividend_calendar_api.quote.application.port.`in`.GetCurrentPriceUseCase
 import com.niaka.dividend_calendar_api.stock.infrastructure.StockCompanyRepository
 import org.springframework.stereotype.Service
