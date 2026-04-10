@@ -720,12 +720,12 @@
         return `${percentFormat.format(Number(value || 0))}%`;
     }
 
-    function priceSourceLabel(overview) {
-        if (!overview) {
+    function priceSourceLabel(quote) {
+        if (!quote) {
             return "-";
         }
 
-        switch (overview.priceSource) {
+        switch (quote.priceSource) {
             case "LIVE":
                 return "실시간";
             case "STALE_CACHE":
@@ -744,27 +744,15 @@
     }
 
     function toMetrics(item) {
-        if (!item.overview) {
-            return {
-                currentPrice: null,
-                purchasePrice: null,
-                investmentAmount: 0,
-                lastYearDividend: 0,
-                avg3yDividend: 0,
-                lastYearYield: 0,
-                avg3yYield: 0,
-            };
-        }
-
-        const dividendAvailable = Boolean(item.overview.dividendAvailable);
-        const currentPrice = item.overview.currentPrice === null || item.overview.currentPrice === undefined
+        const dividendAvailable = Boolean(item.dividend);
+        const currentPrice = item.quote?.currentPrice === null || item.quote?.currentPrice === undefined
             ? null
-            : Number(item.overview.currentPrice);
+            : Number(item.quote.currentPrice);
         const purchasePrice = item.purchasePrice === null || item.purchasePrice === undefined || item.purchasePrice === ""
             ? null
             : Number(item.purchasePrice);
-        const lastYearDps = dividendAvailable ? Number(item.overview.lastYearDps || 0) : 0;
-        const avg3yDps = dividendAvailable ? Number(item.overview.avg3yDps || 0) : 0;
+        const lastYearDps = dividendAvailable ? Number(item.dividend.lastYearDps || 0) : 0;
+        const avg3yDps = dividendAvailable ? Number(item.dividend.avg3yDps || 0) : 0;
         const shares = Number(item.shares || 0);
         const investmentAmount = purchasePrice === null ? 0 : purchasePrice * shares;
         const lastYearDividend = lastYearDps * shares;
@@ -820,15 +808,13 @@
         let readyCount = 0;
 
         state.portfolio.forEach((item) => {
-            if (!item.overview) {
-                return;
-            }
-
             const metrics = toMetrics(item);
             investmentTotal += metrics.investmentAmount;
-            lastYearTotal += metrics.lastYearDividend;
-            avg3yTotal += metrics.avg3yDividend;
-            readyCount += 1;
+            if (item.dividend) {
+                lastYearTotal += metrics.lastYearDividend;
+                avg3yTotal += metrics.avg3yDividend;
+                readyCount += 1;
+            }
         });
 
         totalInvestment.textContent = asCurrency(investmentTotal);
@@ -863,9 +849,13 @@
             card.dataset.cardCorpCode = item.corpCode;
 
             const stockCode = item.stockCode && item.stockCode.trim() ? item.stockCode : "-";
-            const loadingText = item.loading ? "데이터를 불러오는 중..." : "";
-            const hasOverview = Boolean(item.overview);
-            const dividendAvailable = Boolean(item.overview?.dividendAvailable);
+            const loadingText = item.dividendLoading
+                ? "배당 데이터를 불러오는 중..."
+                : item.quoteLoading
+                    ? "현재가를 불러오는 중..."
+                    : "";
+            const hasDividend = Boolean(item.dividend);
+            const hasQuote = Boolean(item.quote);
             const metrics = toMetrics(item);
 
             card.innerHTML = `
@@ -893,9 +883,9 @@
                     <div class="stat-box current-stat-box">
                         <div class="current-stat-main">
                             <p class="stat-label">현재가</p>
-                            <p class="stat-value" data-current-price>${hasOverview ? asOptionalCurrency(metrics.currentPrice) : "-"}</p>
+                            <p class="stat-value" data-current-price>${hasQuote ? asOptionalCurrency(metrics.currentPrice) : "-"}</p>
                         </div>
-                        <div class="current-stat-source" data-price-source>${hasOverview ? priceSourceLabel(item.overview) : "-"}</div>
+                        <div class="current-stat-source" data-price-source>${hasQuote ? priceSourceLabel(item.quote) : item.quoteLoading ? "불러오는 중" : "조회 실패"}</div>
                     </div>
                 </div>
                 <div class="purchase-row">
@@ -915,7 +905,7 @@
                     </div>
                     <div class="stat-box">
                         <p class="stat-label">투자 금액</p>
-                        <p class="stat-value" data-investment-amount>${hasOverview && metrics.purchasePrice !== null ? asCurrency(metrics.investmentAmount) : "-"}</p>
+                        <p class="stat-value" data-investment-amount>${metrics.purchasePrice !== null ? asCurrency(metrics.investmentAmount) : "-"}</p>
                     </div>
                 </div>
                 <div class="estimate-list">
@@ -923,26 +913,26 @@
                         <div>
                             <span class="estimate-title">전년도 기준</span>
                             <div class="estimate-detail">
-                                <span data-last-year-dps>${hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.lastYearDps)}` : "배당 데이터 없음"}</span>
-                                <span data-last-year-yield>${hasOverview && dividendAvailable && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -"}</span>
+                                <span data-last-year-dps>${hasDividend ? `주당 ${asDecimal(item.dividend.lastYearDps)}` : "배당 데이터 없음"}</span>
+                                <span data-last-year-yield>${hasDividend && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -"}</span>
                             </div>
                         </div>
-                        <div class="estimate-amount" data-last-year-estimate>${hasOverview && dividendAvailable ? asCurrency(metrics.lastYearDividend) : "-"}</div>
+                        <div class="estimate-amount" data-last-year-estimate>${hasDividend ? asCurrency(metrics.lastYearDividend) : "-"}</div>
                     </div>
                     <div class="estimate-row">
                         <div>
                             <span class="estimate-title">3년 평균 기준</span>
                             <div class="estimate-detail">
-                                <span data-avg3y-dps>${hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.avg3yDps)}` : "배당 데이터 없음"}</span>
-                                <span data-avg3y-yield>${hasOverview && dividendAvailable && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -"}</span>
+                                <span data-avg3y-dps>${hasDividend ? `주당 ${asDecimal(item.dividend.avg3yDps)}` : "배당 데이터 없음"}</span>
+                                <span data-avg3y-yield>${hasDividend && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -"}</span>
                             </div>
                         </div>
-                        <div class="estimate-amount" data-avg3y-estimate>${hasOverview && dividendAvailable ? asCurrency(metrics.avg3yDividend) : "-"}</div>
+                        <div class="estimate-amount" data-avg3y-estimate>${hasDividend ? asCurrency(metrics.avg3yDividend) : "-"}</div>
                     </div>
                 </div>
                 <div class="card-meta" data-loading ${loadingText ? "" : "hidden"}>${loadingText}</div>
                 <div class="card-error" data-error ${item.error ? "" : "hidden"}>${item.error || ""}</div>
-                <div class="card-meta" data-meta ${hasOverview ? "" : "hidden"}>${hasOverview ? `${dividendAvailable ? (item.overview.basisLabel || `기준 연도 ${item.overview.baseYear}`) : "배당 데이터 없음"} · 시세 기준 ${item.overview.priceAsOf}` : ""}</div>
+                <div class="card-meta" data-meta ${(hasDividend || hasQuote) ? "" : "hidden"}>${hasDividend || hasQuote ? `${hasDividend ? (item.dividend.basisLabel || `기준 연도 ${item.dividend.baseYear}`) : "배당 데이터 없음"}${hasQuote ? ` · 시세 기준 ${item.quote.priceAsOf}` : ""}` : ""}</div>
             `;
 
             portfolioList.appendChild(card);
@@ -962,8 +952,8 @@
             return;
         }
 
-        const hasOverview = Boolean(item.overview);
-        const dividendAvailable = Boolean(item.overview?.dividendAvailable);
+        const hasDividend = Boolean(item.dividend);
+        const hasQuote = Boolean(item.quote);
         const metrics = toMetrics(item);
 
         const companyNameNode = card.querySelector("[data-company-name]");
@@ -995,44 +985,49 @@
         }
 
         if (currentPriceNode) {
-            currentPriceNode.textContent = hasOverview ? asOptionalCurrency(metrics.currentPrice) : "-";
+            currentPriceNode.textContent = hasQuote ? asOptionalCurrency(metrics.currentPrice) : "-";
         }
 
         if (priceSourceNode) {
-            priceSourceNode.textContent = hasOverview ? priceSourceLabel(item.overview) : "-";
+            priceSourceNode.textContent = hasQuote ? priceSourceLabel(item.quote) : item.quoteLoading ? "불러오는 중" : "조회 실패";
         }
 
         if (investmentAmountNode) {
-            investmentAmountNode.textContent = hasOverview && metrics.purchasePrice !== null ? asCurrency(metrics.investmentAmount) : "-";
+            investmentAmountNode.textContent = metrics.purchasePrice !== null ? asCurrency(metrics.investmentAmount) : "-";
         }
 
         if (lastYearDpsNode) {
-            lastYearDpsNode.textContent = hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.lastYearDps)}` : "배당 데이터 없음";
+            lastYearDpsNode.textContent = hasDividend ? `주당 ${asDecimal(item.dividend.lastYearDps)}` : "배당 데이터 없음";
         }
 
         if (lastYearYieldNode) {
-            lastYearYieldNode.textContent = hasOverview && dividendAvailable && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -";
+            lastYearYieldNode.textContent = hasDividend && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.lastYearYield)}` : "배당률 -";
         }
 
         if (lastYearEstimateNode) {
-            lastYearEstimateNode.textContent = hasOverview && dividendAvailable ? asCurrency(metrics.lastYearDividend) : "-";
+            lastYearEstimateNode.textContent = hasDividend ? asCurrency(metrics.lastYearDividend) : "-";
         }
 
         if (avg3yDpsNode) {
-            avg3yDpsNode.textContent = hasOverview && dividendAvailable ? `주당 ${asDecimal(item.overview.avg3yDps)}` : "배당 데이터 없음";
+            avg3yDpsNode.textContent = hasDividend ? `주당 ${asDecimal(item.dividend.avg3yDps)}` : "배당 데이터 없음";
         }
 
         if (avg3yYieldNode) {
-            avg3yYieldNode.textContent = hasOverview && dividendAvailable && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -";
+            avg3yYieldNode.textContent = hasDividend && metrics.purchasePrice !== null ? `배당률 ${asPercent(metrics.avg3yYield)}` : "배당률 -";
         }
 
         if (avg3yEstimateNode) {
-            avg3yEstimateNode.textContent = hasOverview && dividendAvailable ? asCurrency(metrics.avg3yDividend) : "-";
+            avg3yEstimateNode.textContent = hasDividend ? asCurrency(metrics.avg3yDividend) : "-";
         }
 
         if (loadingNode instanceof HTMLElement) {
-            loadingNode.hidden = !item.loading;
-            loadingNode.textContent = item.loading ? "데이터를 불러오는 중..." : "";
+            const loadingText = item.dividendLoading
+                ? "배당 데이터를 불러오는 중..."
+                : item.quoteLoading
+                    ? "현재가를 불러오는 중..."
+                    : "";
+            loadingNode.hidden = !loadingText;
+            loadingNode.textContent = loadingText;
         }
 
         if (errorNode instanceof HTMLElement) {
@@ -1041,10 +1036,11 @@
         }
 
         if (metaNode instanceof HTMLElement) {
-            metaNode.hidden = !hasOverview;
-            metaNode.textContent = hasOverview
-                ? `${dividendAvailable ? (item.overview.basisLabel || `기준 연도 ${item.overview.baseYear}`) : "배당 데이터 없음"} · 시세 기준 ${item.overview.priceAsOf}`
+            const metaText = (hasDividend || hasQuote)
+                ? `${hasDividend ? (item.dividend.basisLabel || `기준 연도 ${item.dividend.baseYear}`) : "배당 데이터 없음"}${hasQuote ? ` · 시세 기준 ${item.quote.priceAsOf}` : ""}`
                 : "";
+            metaNode.hidden = !metaText;
+            metaNode.textContent = metaText;
         }
 
         syncPortfolioSummary();
@@ -1097,49 +1093,83 @@
             stockCode: item.stockCode || "",
             shares: 0,
             purchasePrice: "",
-            overview: null,
-            loading: true,
+            dividend: null,
+            quote: null,
+            dividendLoading: true,
+            quoteLoading: true,
             error: null,
         };
 
         state.portfolio.push(portfolioEntry);
         searchStatus.textContent = `${state.searchItems.length}건`;
         renderSearchResults();
-        portfolioStatus.textContent = "데이터를 불러오는 중...";
+        portfolioStatus.textContent = "배당과 현재가를 불러오는 중...";
         portfolioStatus.className = "portfolio-status";
         renderPortfolio();
 
+        fetchDividendForPortfolioItem(portfolioEntry);
+        fetchQuoteForPortfolioItem(portfolioEntry);
+    }
+
+    async function fetchDividendForPortfolioItem(portfolioEntry) {
         try {
-            const response = await fetch(`/api/companies/${encodeURIComponent(item.corpCode)}/overview`);
+            const response = await fetch(`/api/companies/${encodeURIComponent(portfolioEntry.corpCode)}/dividend`);
             const payload = await response.json();
 
             if (!response.ok) {
+                if (response.status === 404) {
+                    portfolioEntry.dividend = null;
+                    portfolioEntry.dividendLoading = false;
+                    portfolioEntry.error = null;
+                    portfolioStatus.textContent = "배당 데이터가 없는 종목이 포함되어 있습니다.";
+                    portfolioStatus.className = "portfolio-status warn";
+                    return;
+                }
                 throw new Error(payload.message || "데이터를 불러오지 못했습니다.");
             }
 
-            portfolioEntry.overview = payload;
-            portfolioEntry.loading = false;
+            portfolioEntry.dividend = payload;
+            portfolioEntry.dividendLoading = false;
             portfolioEntry.error = null;
             portfolioEntry.companyName = payload.companyName || portfolioEntry.companyName;
             portfolioEntry.stockCode = payload.stockCode || portfolioEntry.stockCode;
+            portfolioStatus.textContent = "배당 데이터를 불러왔습니다.";
+            portfolioStatus.className = "portfolio-status";
+        } catch (error) {
+            portfolioEntry.dividendLoading = false;
+            portfolioEntry.error = error.message || String(error);
+            portfolioStatus.textContent = "일부 종목은 데이터를 불러오지 못했습니다.";
+            portfolioStatus.className = "portfolio-status warn";
+        } finally {
+            refreshPortfolioCard(portfolioEntry.corpCode);
+            renderSearchResults();
+        }
+    }
+
+    async function fetchQuoteForPortfolioItem(portfolioEntry) {
+        try {
+            const response = await fetch(`/api/companies/${encodeURIComponent(portfolioEntry.corpCode)}/quote`);
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || "현재가를 불러오지 못했습니다.");
+            }
+
+            portfolioEntry.quote = payload;
+            portfolioEntry.quoteLoading = false;
+            portfolioEntry.stockCode = payload.stockCode || portfolioEntry.stockCode;
+
             if ((!portfolioEntry.purchasePrice || Number(portfolioEntry.purchasePrice) <= 0) &&
                 payload.currentPrice !== null &&
                 payload.currentPrice !== undefined) {
                 portfolioEntry.purchasePrice = Number(payload.currentPrice);
             }
-            portfolioStatus.textContent = payload.dividendAvailable
-                ? "계산 가능한 종목을 불러왔습니다."
-                : "현재가는 표시되지만 배당 데이터가 없는 종목이 포함되어 있습니다.";
-            portfolioStatus.className = payload.dividendAvailable ? "portfolio-status" : "portfolio-status warn";
         } catch (error) {
-            portfolioEntry.loading = false;
-            portfolioEntry.error = error.message || String(error);
-            portfolioStatus.textContent = "일부 종목은 데이터를 불러오지 못했습니다.";
-            portfolioStatus.className = "portfolio-status warn";
+            portfolioEntry.quote = null;
+            portfolioEntry.quoteLoading = false;
         }
 
-        refreshPortfolioCard(item.corpCode);
-        renderSearchResults();
+        refreshPortfolioCard(portfolioEntry.corpCode);
     }
 
     function updateShares(corpCode, value) {

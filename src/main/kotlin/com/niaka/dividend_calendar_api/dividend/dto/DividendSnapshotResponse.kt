@@ -10,6 +10,7 @@ data class DividendSnapshotResponse(
     val dividendType: String,
     val reprtCode: String,
     val baseYear: Int,
+    val basisLabel: String,
     val lastYearDps: BigDecimal,
     val avg3yDps: BigDecimal,
     val year1Dps: BigDecimal,
