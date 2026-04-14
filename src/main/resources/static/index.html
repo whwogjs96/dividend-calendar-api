@@ -3,8 +3,1201 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dividend Calendar</title>
+    <title>국내 주식 배당금 계산기</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #fcf7f6;
+            --bg-strong: #fffdfd;
+            --panel: rgba(255, 255, 255, 0.96);
+            --panel-soft: #fff4f3;
+            --primary: rgb(196, 48, 43);
+            --primary-strong: #9f231f;
+            --primary-soft: rgba(196, 48, 43, 0.08);
+            --ink: #241b1b;
+            --ink-soft: #564848;
+            --line: rgba(196, 48, 43, 0.16);
+            --line-strong: rgba(196, 48, 43, 0.28);
+            --shadow: 0 30px 60px rgba(74, 31, 29, 0.08);
+            --success-soft: rgba(26, 107, 74, 0.08);
+            --muted-surface: #f8efee;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            font-family: "Pretendard Variable", "Pretendard", "SUIT", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(196, 48, 43, 0.10), transparent 28%),
+                linear-gradient(180deg, #fffefe 0%, var(--bg) 100%);
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        input {
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        .app-shell {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 42px 24px 56px;
+        }
+
+        .hero {
+            margin-bottom: 28px;
+        }
+
+        .hero-title {
+            margin: 0;
+            font-size: clamp(34px, 4vw, 56px);
+            font-weight: 900;
+            letter-spacing: -0.05em;
+            line-height: 1;
+        }
+
+        .hero-subtitle {
+            margin: 12px 0 0;
+            max-width: 720px;
+            color: var(--ink-soft);
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(320px, 0.84fr) minmax(560px, 1.16fr);
+            gap: 24px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+        }
+
+        .search-panel,
+        .portfolio-panel {
+            padding: 26px;
+        }
+
+        .panel-title {
+            margin: 0;
+            font-size: 23px;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+        }
+
+        .panel-subtitle {
+            margin: 8px 0 0;
+            color: var(--ink-soft);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .search-form {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 96px;
+            gap: 12px;
+            margin: 22px 0 14px;
+        }
+
+        .search-input,
+        .shares-input {
+            width: 100%;
+            border: 1px solid rgba(196, 48, 43, 0.14);
+            border-radius: 18px;
+            padding: 15px 16px;
+            background: #fff;
+            color: var(--ink);
+            outline: none;
+            transition: border-color 140ms ease, box-shadow 140ms ease;
+        }
+
+        .search-input:focus,
+        .shares-input:focus {
+            border-color: var(--line-strong);
+            box-shadow: 0 0 0 4px rgba(196, 48, 43, 0.08);
+        }
+
+        .search-input:-webkit-autofill,
+        .search-input:-webkit-autofill:hover,
+        .search-input:-webkit-autofill:focus,
+        .shares-input:-webkit-autofill,
+        .shares-input:-webkit-autofill:hover,
+        .shares-input:-webkit-autofill:focus {
+            -webkit-text-fill-color: var(--ink);
+            -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+            transition: background-color 9999s ease-out 0s;
+        }
+
+        .search-button,
+        .select-button,
+        .remove-button {
+            border: 0;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: transform 140ms ease, opacity 140ms ease, background-color 140ms ease;
+        }
+
+        .search-button:hover,
+        .select-button:hover,
+        .remove-button:hover {
+            transform: translateY(-1px);
+        }
+
+        .search-button {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
+            color: #fff;
+            font-weight: 800;
+        }
+
+        .search-status,
+        .portfolio-status {
+            min-height: 20px;
+            margin-bottom: 14px;
+            color: var(--ink-soft);
+            font-size: 14px;
+        }
+
+        .warn {
+            color: var(--primary-strong);
+        }
+
+        .search-results {
+            display: grid;
+            gap: 12px;
+        }
+
+        .search-result {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 16px;
+            align-items: center;
+            padding: 18px;
+            border: 1px solid rgba(196, 48, 43, 0.12);
+            border-radius: 22px;
+            background: linear-gradient(180deg, #fff 0%, var(--panel-soft) 100%);
+        }
+
+        .search-result-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        .search-result-sub {
+            margin: 8px 0 0;
+            color: var(--ink-soft);
+            font-size: 13px;
+        }
+
+        .select-button {
+            min-width: 86px;
+            padding: 11px 14px;
+            background: var(--primary-soft);
+            color: var(--primary-strong);
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .select-button.added {
+            background: rgba(36, 27, 27, 0.08);
+            color: var(--ink-soft);
+        }
+
+        .search-note {
+            margin-top: 16px;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: var(--muted-surface);
+            color: var(--ink-soft);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .summary-section {
+            margin-bottom: 22px;
+            padding: 20px 4px 4px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px 30px;
+        }
+
+        .summary-item {
+            min-width: 0;
+        }
+
+        .summary-label {
+            margin: 0 0 8px;
+            color: var(--ink-soft);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .summary-value {
+            margin: 0;
+            font-size: clamp(26px, 2.4vw, 40px);
+            line-height: 1;
+            font-weight: 900;
+            letter-spacing: -0.05em;
+        }
+
+        .summary-meta {
+            margin-top: 7px;
+            color: var(--ink-soft);
+            font-size: 12px;
+        }
+
+        .summary-emphasis {
+            color: var(--primary);
+        }
+
+        .portfolio-list {
+            display: grid;
+            gap: 16px;
+        }
+
+        .portfolio-empty {
+            padding: 30px 24px;
+            border-radius: 24px;
+            border: 1px dashed var(--line-strong);
+            background: rgba(255, 255, 255, 0.75);
+            text-align: center;
+            color: var(--ink-soft);
+            font-size: 15px;
+        }
+
+        .portfolio-card {
+            border: 1px solid rgba(196, 48, 43, 0.13);
+            border-radius: 24px;
+            background: linear-gradient(180deg, #fff 0%, #fffafa 100%);
+            padding: 20px;
+        }
+
+        .portfolio-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: start;
+            margin-bottom: 16px;
+        }
+
+        .portfolio-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+        }
+
+        .portfolio-code {
+            margin: 7px 0 0;
+            color: var(--ink-soft);
+            font-size: 13px;
+        }
+
+        .portfolio-basis {
+            margin: 7px 0 0;
+            color: var(--primary-strong);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .portfolio-controls {
+            display: flex;
+            align-items: end;
+            gap: 10px;
+        }
+
+        .shares-box {
+            width: 122px;
+        }
+
+        .input-label {
+            display: block;
+            margin-bottom: 7px;
+            color: var(--ink-soft);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .shares-input {
+            text-align: right;
+            font-weight: 700;
+            height: 50px;
+        }
+
+        .remove-button {
+            min-width: 74px;
+            height: 50px;
+            padding: 0 16px;
+            background: rgba(196, 48, 43, 0.08);
+            color: var(--primary-strong);
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .metric-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .metric-box {
+            padding: 16px 18px;
+            border-radius: 20px;
+            background: var(--muted-surface);
+        }
+
+        .metric-single {
+            grid-column: 1 / -1;
+        }
+
+        .metric-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .metric-label {
+            margin: 0 0 6px;
+            color: var(--ink-soft);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .metric-value {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+        }
+
+        .metric-source {
+            color: var(--ink-soft);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .inline-input-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            min-height: 44px;
+        }
+
+        .inline-input {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .inline-input-label,
+        .inline-input-unit {
+            flex: 0 0 auto;
+            color: var(--ink-soft);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .purchase-input {
+            width: 100%;
+            min-width: 0;
+            padding: 4px 0 4px;
+            border: 0;
+            border-bottom: 2px solid rgba(196, 48, 43, 0.22);
+            border-radius: 0;
+            background: transparent;
+            color: var(--primary-strong);
+            font-size: 17px;
+            font-weight: 800;
+            text-align: right;
+            outline: none;
+            line-height: 1.2;
+        }
+
+        .purchase-input:focus {
+            border-bottom-color: var(--primary);
+        }
+
+        .purchase-input:-webkit-autofill,
+        .purchase-input:-webkit-autofill:hover,
+        .purchase-input:-webkit-autofill:focus {
+            -webkit-text-fill-color: var(--primary-strong);
+            -webkit-box-shadow: 0 0 0 1000px transparent inset;
+            transition: background-color 9999s ease-out 0s;
+        }
+
+        .estimate-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .estimate-box {
+            padding: 16px 18px;
+            border-radius: 20px;
+            background: #fff;
+            border: 1px solid rgba(196, 48, 43, 0.12);
+        }
+
+        .estimate-title {
+            margin: 0 0 10px;
+            color: var(--ink-soft);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .estimate-amount {
+            margin: 0 0 8px;
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: -0.04em;
+        }
+
+        .estimate-detail {
+            display: grid;
+            gap: 4px;
+            color: var(--ink-soft);
+            font-size: 13px;
+        }
+
+        .card-loading,
+        .card-error {
+            margin-top: 12px;
+            border-radius: 16px;
+            padding: 12px 14px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .card-loading {
+            background: rgba(36, 27, 27, 0.05);
+            color: var(--ink-soft);
+        }
+
+        .card-error {
+            background: rgba(196, 48, 43, 0.08);
+            color: var(--primary-strong);
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 1120px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .app-shell {
+                padding: 26px 14px 40px;
+            }
+
+            .search-form,
+            .metric-row,
+            .estimate-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+
+            .portfolio-header,
+            .metric-line,
+            .inline-input-row {
+                display: block;
+            }
+
+            .portfolio-controls {
+                margin-top: 14px;
+                justify-content: space-between;
+            }
+
+            .shares-box {
+                width: 100%;
+            }
+
+            .remove-button {
+                width: 100%;
+            }
+
+            .metric-source {
+                display: block;
+                margin-top: 10px;
+            }
+
+            .inline-input {
+                margin-bottom: 12px;
+            }
+        }
+    </style>
 </head>
 <body>
+<main class="app-shell">
+    <header class="hero">
+        <h1 class="hero-title">국내 주식 배당금 계산기</h1>
+        <p class="hero-subtitle">국내 주식 예상 배당금을 통해 구매전, 혹은 이미 구매한 주식의 예상 배당금을 계산해보세요.</p>
+    </header>
+
+    <section class="workspace">
+        <aside class="panel search-panel">
+            <h2 class="panel-title">회사 검색</h2>
+            <p class="panel-subtitle">회사명이나 종목코드로 검색해서 포트폴리오에 추가하세요.</p>
+
+            <form id="search-form" class="search-form">
+                <input id="query" class="search-input" name="query" placeholder="예: 삼성전자 또는 005930" autocomplete="off">
+                <button id="search-button" class="search-button" type="submit">검색</button>
+            </form>
+
+            <div id="search-status" class="search-status">검색어를 입력하세요.</div>
+            <div id="search-results" class="search-results"></div>
+
+            <div class="search-note">
+                회사 목록은 정기적으로 갱신됩니다. 신규 상장 종목은 다음 갱신 후 검색될 수 있습니다.<br>
+                현재가의 경우 사용중인 거래소 API의 오류로 인해 노출되지 않을 수 있습니다.<br>
+                예상 배당금의 경우 올해 공시에 따라 달라질 수 있습니다.
+            </div>
+        </aside>
+
+        <section class="panel portfolio-panel">
+            <h2 class="panel-title">예상 배당금 요약</h2>
+            <p class="panel-subtitle">선택한 종목 기준으로 1년 예상 배당금과 투자금 대비 배당률을 함께 확인할 수 있습니다.</p>
+
+            <section class="summary-section">
+                <div class="summary-grid">
+                    <article class="summary-item">
+                    <p class="summary-label">1년 예상 배당금</p>
+                    <p class="summary-value summary-emphasis" id="total-last-year">0원</p>
+                    <div class="summary-meta" id="total-last-year-meta">계산 가능 0개</div>
+                    </article>
+
+                    <article class="summary-item">
+                    <p class="summary-label">투자 금액</p>
+                    <p class="summary-value" id="total-investment">0원</p>
+                    <div class="summary-meta" id="total-investment-meta">종목 0개</div>
+                    </article>
+
+                    <article class="summary-item">
+                    <p class="summary-label">1년 기준 예상 배당률</p>
+                    <p class="summary-value" id="portfolio-last-year-yield">0.00%</p>
+                    <div class="summary-meta">배당금 / 투자금액 기준</div>
+                    </article>
+
+                    <article class="summary-item">
+                    <p class="summary-label">3년 기준 예상 배당률</p>
+                    <p class="summary-value" id="portfolio-avg3y-yield">0.00%</p>
+                    <div class="summary-meta" id="total-avg3y-meta">3년 평균 예상 배당금 0원</div>
+                    </article>
+                </div>
+            </section>
+
+            <div id="portfolio-status" class="portfolio-status">종목을 추가하면 여기서 계산됩니다.</div>
+            <div id="portfolio-list" class="portfolio-list"></div>
+        </section>
+    </section>
+</main>
+
+<script>
+    const state = {
+        searchItems: [],
+        portfolio: [],
+    };
+
+    const currencyFormat = new Intl.NumberFormat("ko-KR", {
+        maximumFractionDigits: 0,
+    });
+
+    const decimalFormat = new Intl.NumberFormat("ko-KR", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+    });
+
+    const percentFormat = new Intl.NumberFormat("ko-KR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+
+    const searchForm = document.getElementById("search-form");
+    const queryInput = document.getElementById("query");
+    const searchButton = document.getElementById("search-button");
+    const searchStatus = document.getElementById("search-status");
+    const searchResults = document.getElementById("search-results");
+
+    const portfolioStatus = document.getElementById("portfolio-status");
+    const portfolioList = document.getElementById("portfolio-list");
+    const totalInvestment = document.getElementById("total-investment");
+    const totalLastYear = document.getElementById("total-last-year");
+    const totalInvestmentMeta = document.getElementById("total-investment-meta");
+    const totalLastYearMeta = document.getElementById("total-last-year-meta");
+    const totalAvg3yMeta = document.getElementById("total-avg3y-meta");
+    const portfolioLastYearYield = document.getElementById("portfolio-last-year-yield");
+    const portfolioAvg3yYield = document.getElementById("portfolio-avg3y-yield");
+
+    function asCurrency(value) {
+        return `${currencyFormat.format(Math.round(Number(value || 0)))}원`;
+    }
+
+    function asOptionalCurrency(value) {
+        if (value === null || value === undefined || value === "") {
+            return "-";
+        }
+
+        return asCurrency(value);
+    }
+
+    function asDecimal(value) {
+        return `${decimalFormat.format(Number(value || 0))}원`;
+    }
+
+    function asPercent(value) {
+        return `${percentFormat.format(Number(value || 0))}%`;
+    }
+
+    function priceSourceLabel(quote) {
+        if (!quote) {
+            return "-";
+        }
+
+        switch (quote.priceSource) {
+            case "LIVE":
+                return "실시간";
+            case "STALE_CACHE":
+                return "최근 조회가";
+            default:
+                return "조회 실패";
+        }
+    }
+
+    function portfolioItem(corpCode) {
+        return state.portfolio.find((item) => item.corpCode === corpCode);
+    }
+
+    function isAdded(corpCode) {
+        return Boolean(portfolioItem(corpCode));
+    }
+
+    function toMetrics(item) {
+        const dividendAvailable = Boolean(item.dividend);
+        const currentPrice = item.quote?.currentPrice === null || item.quote?.currentPrice === undefined
+            ? null
+            : Number(item.quote.currentPrice);
+        const purchasePrice = item.purchasePrice === null || item.purchasePrice === undefined || item.purchasePrice === ""
+            ? null
+            : Number(item.purchasePrice);
+        const lastYearDps = dividendAvailable ? Number(item.dividend.lastYearDps || 0) : 0;
+        const avg3yDps = dividendAvailable ? Number(item.dividend.avg3yDps || 0) : 0;
+        const shares = Number(item.shares || 0);
+        const investmentAmount = purchasePrice === null ? 0 : purchasePrice * shares;
+        const lastYearDividend = lastYearDps * shares;
+        const avg3yDividend = avg3yDps * shares;
+        const lastYearYield = purchasePrice && purchasePrice > 0 ? (lastYearDps / purchasePrice) * 100 : 0;
+        const avg3yYield = purchasePrice && purchasePrice > 0 ? (avg3yDps / purchasePrice) * 100 : 0;
+
+        return {
+            currentPrice,
+            purchasePrice,
+            investmentAmount,
+            lastYearDividend,
+            avg3yDividend,
+            lastYearYield,
+            avg3yYield,
+        };
+    }
+
+    function renderSearchResults() {
+        searchResults.innerHTML = "";
+
+        if (!state.searchItems.length) {
+            return;
+        }
+
+        state.searchItems.forEach((item) => {
+            const wrapper = document.createElement("article");
+            wrapper.className = "search-result";
+
+            const main = document.createElement("div");
+            main.innerHTML = `
+                <p class="search-result-title">${item.companyName}</p>
+                <p class="search-result-sub">${item.stockCode || "-"}</p>
+            `;
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `select-button${isAdded(item.corpCode) ? " added" : ""}`;
+            button.textContent = isAdded(item.corpCode) ? "추가됨" : "선택";
+            button.disabled = isAdded(item.corpCode);
+            button.addEventListener("click", () => addPortfolioItem(item));
+
+            wrapper.appendChild(main);
+            wrapper.appendChild(button);
+            searchResults.appendChild(wrapper);
+        });
+    }
+
+    function syncPortfolioSummary() {
+        let investmentTotal = 0;
+        let lastYearTotal = 0;
+        let avg3yTotal = 0;
+        let readyCount = 0;
+
+        state.portfolio.forEach((item) => {
+            const metrics = toMetrics(item);
+            investmentTotal += metrics.investmentAmount;
+            if (item.dividend) {
+                lastYearTotal += metrics.lastYearDividend;
+                avg3yTotal += metrics.avg3yDividend;
+                readyCount += 1;
+            }
+        });
+
+        totalInvestment.textContent = asCurrency(investmentTotal);
+        totalLastYear.textContent = asCurrency(lastYearTotal);
+        totalInvestmentMeta.textContent = `종목 ${state.portfolio.length}개`;
+        totalLastYearMeta.textContent = `계산 가능 ${readyCount}개`;
+        totalAvg3yMeta.textContent = `3년 평균 예상 배당금 ${asCurrency(avg3yTotal)}`;
+        portfolioLastYearYield.textContent = asPercent(investmentTotal > 0 ? (lastYearTotal / investmentTotal) * 100 : 0);
+        portfolioAvg3yYield.textContent = asPercent(investmentTotal > 0 ? (avg3yTotal / investmentTotal) * 100 : 0);
+    }
+
+    function renderPortfolio() {
+        portfolioList.innerHTML = "";
+
+        if (!state.portfolio.length) {
+            portfolioList.innerHTML = `<div class="portfolio-empty">선택한 종목이 없습니다.</div>`;
+            totalInvestment.textContent = "0원";
+            totalLastYear.textContent = "0원";
+            totalInvestmentMeta.textContent = "종목 0개";
+            totalLastYearMeta.textContent = "계산 가능 0개";
+            totalAvg3yMeta.textContent = "3년 평균 예상 배당금 0원";
+            portfolioLastYearYield.textContent = "0.00%";
+            portfolioAvg3yYield.textContent = "0.00%";
+            return;
+        }
+
+        state.portfolio.forEach((item) => {
+            const card = document.createElement("article");
+            card.className = "portfolio-card";
+            card.dataset.cardCorpCode = item.corpCode;
+
+            const stockCode = item.stockCode && item.stockCode.trim() ? item.stockCode : "-";
+            const hasDividend = Boolean(item.dividend);
+            const hasQuote = Boolean(item.quote);
+            const metrics = toMetrics(item);
+            const loadingText = item.dividendLoading
+                ? "배당 데이터를 불러오는 중..."
+                : item.quoteLoading
+                    ? "현재가를 불러오는 중..."
+                    : "";
+            const basisLabel = hasDividend ? (item.dividend.basisLabel || `기준 연도 ${item.dividend.baseYear}`) : "배당 데이터 없음";
+
+            card.innerHTML = `
+                <div class="portfolio-header">
+                    <div>
+                        <p class="portfolio-title" data-company-name>${item.companyName}</p>
+                        <p class="portfolio-code" data-stock-code>${stockCode}</p>
+                        <p class="portfolio-basis" data-basis-label>${basisLabel}</p>
+                    </div>
+                    <div class="portfolio-controls">
+                        <div class="shares-box">
+                            <label class="input-label" for="shares-${item.corpCode}">보유 주식수</label>
+                            <input
+                                id="shares-${item.corpCode}"
+                                class="shares-input"
+                                type="text"
+                                inputmode="numeric"
+                                value="${item.shares}"
+                                data-corp-code="${item.corpCode}"
+                            >
+                        </div>
+                        <button type="button" class="remove-button" data-remove-corp-code="${item.corpCode}">제거</button>
+                    </div>
+                </div>
+
+                <div class="metric-row">
+                    <div class="metric-box metric-single">
+                        <div class="metric-line">
+                            <div>
+                                <p class="metric-label">현재 가격</p>
+                                <p class="metric-value" data-current-price>${hasQuote ? asOptionalCurrency(metrics.currentPrice) : "-"}</p>
+                            </div>
+                            <div class="metric-source" data-price-source>${hasQuote ? priceSourceLabel(item.quote) : item.quoteLoading ? "불러오는 중" : "조회 실패"}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metric-row">
+                    <div class="metric-box">
+                        <div class="inline-input-row">
+                            <div class="inline-input">
+                                <span class="inline-input-label">주당 구매 금액</span>
+                                <input
+                                    id="purchase-price-${item.corpCode}"
+                                    class="purchase-input"
+                                    type="text"
+                                    inputmode="numeric"
+                                    value="${item.purchasePrice || ""}"
+                                    data-purchase-corp-code="${item.corpCode}"
+                                >
+                                <span class="inline-input-unit">원</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metric-box">
+                        <p class="metric-label">투자 금액</p>
+                        <p class="metric-value" data-investment-amount>${metrics.purchasePrice !== null ? asCurrency(metrics.investmentAmount) : "-"}</p>
+                    </div>
+                </div>
+
+                <div class="estimate-grid">
+                    <div class="estimate-box">
+                        <p class="estimate-title">1년 기준 예상 배당금</p>
+                        <p class="estimate-amount" data-last-year-estimate>${hasDividend ? asCurrency(metrics.lastYearDividend) : "-"}</p>
+                        <div class="estimate-detail">
+                            <span data-last-year-dps>${hasDividend ? `주당 ${asDecimal(item.dividend.lastYearDps)}` : "배당 데이터 없음"}</span>
+                            <span data-last-year-yield>${hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.lastYearYield)}` : "예상 배당률 -"}</span>
+                        </div>
+                    </div>
+                    <div class="estimate-box">
+                        <p class="estimate-title">3년 기준 예상 배당금</p>
+                        <p class="estimate-amount" data-avg3y-estimate>${hasDividend ? asCurrency(metrics.avg3yDividend) : "-"}</p>
+                        <div class="estimate-detail">
+                            <span data-avg3y-dps>${hasDividend ? `주당 ${asDecimal(item.dividend.avg3yDps)}` : "배당 데이터 없음"}</span>
+                            <span data-avg3y-yield>${hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.avg3yYield)}` : "예상 배당률 -"}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-loading" data-loading ${loadingText ? "" : "hidden"}>${loadingText}</div>
+                <div class="card-error" data-error ${item.error ? "" : "hidden"}>${item.error || ""}</div>
+            `;
+
+            portfolioList.appendChild(card);
+        });
+
+        syncPortfolioSummary();
+    }
+
+    function refreshPortfolioCard(corpCode) {
+        const item = portfolioItem(corpCode);
+        if (!item) {
+            return;
+        }
+
+        const card = portfolioList.querySelector(`[data-card-corp-code="${corpCode}"]`);
+        if (!(card instanceof HTMLElement)) {
+            return;
+        }
+
+        const hasDividend = Boolean(item.dividend);
+        const hasQuote = Boolean(item.quote);
+        const metrics = toMetrics(item);
+        const basisLabel = hasDividend ? (item.dividend.basisLabel || `기준 연도 ${item.dividend.baseYear}`) : "배당 데이터 없음";
+
+        const companyNameNode = card.querySelector("[data-company-name]");
+        const stockCodeNode = card.querySelector("[data-stock-code]");
+        const basisLabelNode = card.querySelector("[data-basis-label]");
+        const purchaseInputNode = card.querySelector("[data-purchase-corp-code]");
+        const currentPriceNode = card.querySelector("[data-current-price]");
+        const priceSourceNode = card.querySelector("[data-price-source]");
+        const investmentAmountNode = card.querySelector("[data-investment-amount]");
+        const lastYearDpsNode = card.querySelector("[data-last-year-dps]");
+        const lastYearYieldNode = card.querySelector("[data-last-year-yield]");
+        const lastYearEstimateNode = card.querySelector("[data-last-year-estimate]");
+        const avg3yDpsNode = card.querySelector("[data-avg3y-dps]");
+        const avg3yYieldNode = card.querySelector("[data-avg3y-yield]");
+        const avg3yEstimateNode = card.querySelector("[data-avg3y-estimate]");
+        const loadingNode = card.querySelector("[data-loading]");
+        const errorNode = card.querySelector("[data-error]");
+
+        if (companyNameNode) {
+            companyNameNode.textContent = item.companyName;
+        }
+
+        if (stockCodeNode) {
+            stockCodeNode.textContent = item.stockCode && item.stockCode.trim() ? item.stockCode : "-";
+        }
+
+        if (basisLabelNode) {
+            basisLabelNode.textContent = basisLabel;
+        }
+
+        if (purchaseInputNode instanceof HTMLInputElement) {
+            purchaseInputNode.value = item.purchasePrice || "";
+        }
+
+        if (currentPriceNode) {
+            currentPriceNode.textContent = hasQuote ? asOptionalCurrency(metrics.currentPrice) : "-";
+        }
+
+        if (priceSourceNode) {
+            priceSourceNode.textContent = hasQuote ? priceSourceLabel(item.quote) : item.quoteLoading ? "불러오는 중" : "조회 실패";
+        }
+
+        if (investmentAmountNode) {
+            investmentAmountNode.textContent = metrics.purchasePrice !== null ? asCurrency(metrics.investmentAmount) : "-";
+        }
+
+        if (lastYearDpsNode) {
+            lastYearDpsNode.textContent = hasDividend ? `주당 ${asDecimal(item.dividend.lastYearDps)}` : "배당 데이터 없음";
+        }
+
+        if (lastYearYieldNode) {
+            lastYearYieldNode.textContent = hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.lastYearYield)}` : "예상 배당률 -";
+        }
+
+        if (lastYearEstimateNode) {
+            lastYearEstimateNode.textContent = hasDividend ? asCurrency(metrics.lastYearDividend) : "-";
+        }
+
+        if (avg3yDpsNode) {
+            avg3yDpsNode.textContent = hasDividend ? `주당 ${asDecimal(item.dividend.avg3yDps)}` : "배당 데이터 없음";
+        }
+
+        if (avg3yYieldNode) {
+            avg3yYieldNode.textContent = hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.avg3yYield)}` : "예상 배당률 -";
+        }
+
+        if (avg3yEstimateNode) {
+            avg3yEstimateNode.textContent = hasDividend ? asCurrency(metrics.avg3yDividend) : "-";
+        }
+
+        if (loadingNode instanceof HTMLElement) {
+            const loadingText = item.dividendLoading
+                ? "배당 데이터를 불러오는 중..."
+                : item.quoteLoading
+                    ? "현재가를 불러오는 중..."
+                    : "";
+            loadingNode.hidden = !loadingText;
+            loadingNode.textContent = loadingText;
+        }
+
+        if (errorNode instanceof HTMLElement) {
+            errorNode.hidden = !item.error;
+            errorNode.textContent = item.error || "";
+        }
+
+        syncPortfolioSummary();
+    }
+
+    async function searchStocks(event) {
+        event.preventDefault();
+
+        const query = queryInput.value.trim();
+        if (!query) {
+            searchStatus.textContent = "검색어를 입력하세요.";
+            searchStatus.className = "search-status warn";
+            return;
+        }
+
+        searchButton.disabled = true;
+        searchStatus.textContent = "검색 중...";
+        searchStatus.className = "search-status";
+        state.searchItems = [];
+        renderSearchResults();
+
+        try {
+            const response = await fetch(`/api/stocks?query=${encodeURIComponent(query)}&limit=20`);
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || "회사 검색에 실패했습니다.");
+            }
+
+            state.searchItems = payload.items || [];
+            searchStatus.textContent = `${payload.count}건`;
+            searchStatus.className = "search-status";
+            renderSearchResults();
+        } catch (error) {
+            searchStatus.textContent = error.message || String(error);
+            searchStatus.className = "search-status warn";
+        } finally {
+            searchButton.disabled = false;
+        }
+    }
+
+    async function addPortfolioItem(item) {
+        if (isAdded(item.corpCode)) {
+            return;
+        }
+
+        const portfolioEntry = {
+            corpCode: item.corpCode,
+            companyName: item.companyName,
+            stockCode: item.stockCode || "",
+            shares: 0,
+            purchasePrice: "",
+            dividend: null,
+            quote: null,
+            dividendLoading: true,
+            quoteLoading: true,
+            error: null,
+        };
+
+        state.portfolio.push(portfolioEntry);
+        searchStatus.textContent = `${state.searchItems.length}건`;
+        renderSearchResults();
+        portfolioStatus.textContent = "배당과 현재가를 불러오는 중...";
+        portfolioStatus.className = "portfolio-status";
+        renderPortfolio();
+
+        fetchDividendForPortfolioItem(portfolioEntry);
+        fetchQuoteForPortfolioItem(portfolioEntry);
+    }
+
+    async function fetchDividendForPortfolioItem(portfolioEntry) {
+        try {
+            const response = await fetch(`/api/companies/${encodeURIComponent(portfolioEntry.corpCode)}/dividend`);
+            const payload = await response.json();
+
+            if (!response.ok) {
+                if (response.status === 404) {
+                    portfolioEntry.dividend = null;
+                    portfolioEntry.dividendLoading = false;
+                    portfolioEntry.error = null;
+                    portfolioStatus.textContent = "배당 데이터가 없는 종목이 포함되어 있습니다.";
+                    portfolioStatus.className = "portfolio-status warn";
+                    return;
+                }
+                throw new Error(payload.message || "배당 데이터를 불러오지 못했습니다.");
+            }
+
+            portfolioEntry.dividend = payload;
+            portfolioEntry.dividendLoading = false;
+            portfolioEntry.error = null;
+            portfolioEntry.companyName = payload.companyName || portfolioEntry.companyName;
+            portfolioEntry.stockCode = payload.stockCode || portfolioEntry.stockCode;
+            portfolioStatus.textContent = "배당 데이터를 불러왔습니다.";
+            portfolioStatus.className = "portfolio-status";
+        } catch (error) {
+            portfolioEntry.dividendLoading = false;
+            portfolioEntry.error = error.message || String(error);
+            portfolioStatus.textContent = "일부 종목의 배당 데이터를 불러오지 못했습니다.";
+            portfolioStatus.className = "portfolio-status warn";
+        } finally {
+            refreshPortfolioCard(portfolioEntry.corpCode);
+            renderSearchResults();
+        }
+    }
+
+    async function fetchQuoteForPortfolioItem(portfolioEntry) {
+        try {
+            const response = await fetch(`/api/companies/${encodeURIComponent(portfolioEntry.corpCode)}/quote`);
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || "현재가를 불러오지 못했습니다.");
+            }
+
+            portfolioEntry.quote = payload;
+            portfolioEntry.quoteLoading = false;
+            portfolioEntry.stockCode = payload.stockCode || portfolioEntry.stockCode;
+
+            if ((!portfolioEntry.purchasePrice || Number(portfolioEntry.purchasePrice) <= 0) &&
+                payload.currentPrice !== null &&
+                payload.currentPrice !== undefined) {
+                portfolioEntry.purchasePrice = Number(payload.currentPrice);
+            }
+        } catch (error) {
+            portfolioEntry.quote = null;
+            portfolioEntry.quoteLoading = false;
+        }
+
+        refreshPortfolioCard(portfolioEntry.corpCode);
+    }
+
+    function updateShares(corpCode, value) {
+        const target = portfolioItem(corpCode);
+        if (!target) {
+            return;
+        }
+
+        const normalized = String(value).replace(/[^\d]/g, "");
+        target.shares = normalized ? Number(normalized) : 0;
+        refreshPortfolioCard(corpCode);
+    }
+
+    function updatePurchasePrice(corpCode, value) {
+        const target = portfolioItem(corpCode);
+        if (!target) {
+            return;
+        }
+
+        const normalized = String(value).replace(/[^\d]/g, "");
+        target.purchasePrice = normalized ? Number(normalized) : "";
+        refreshPortfolioCard(corpCode);
+    }
+
+    function removePortfolioItem(corpCode) {
+        state.portfolio = state.portfolio.filter((item) => item.corpCode !== corpCode);
+        if (!state.portfolio.length) {
+            portfolioStatus.textContent = "종목을 추가하면 여기서 계산됩니다.";
+            portfolioStatus.className = "portfolio-status";
+        }
+        renderPortfolio();
+        renderSearchResults();
+    }
+
+    searchForm.addEventListener("submit", searchStocks);
+
+    portfolioList.addEventListener("input", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement)) {
+            return;
+        }
+
+        const corpCode = target.dataset.corpCode;
+        if (corpCode) {
+            updateShares(corpCode, target.value);
+            return;
+        }
+
+        const purchaseCorpCode = target.dataset.purchaseCorpCode;
+        if (purchaseCorpCode) {
+            updatePurchasePrice(purchaseCorpCode, target.value);
+        }
+    });
+
+    portfolioList.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) {
+            return;
+        }
+
+        const removeButton = target.closest("[data-remove-corp-code]");
+        if (!removeButton) {
+            return;
+        }
+
+        removePortfolioItem(removeButton.getAttribute("data-remove-corp-code"));
+    });
+
+    renderPortfolio();
+</script>
 </body>
 </html>
