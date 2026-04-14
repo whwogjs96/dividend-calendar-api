@@ -17,6 +17,7 @@ class SecurityConfig {
                     .requestMatchers(
                         "/",
                         "/index.html",
+                        "/debug/**",
                         "/api/debug/**",
                         "/api/stocks",
                         "/api/companies/*/dividend",
