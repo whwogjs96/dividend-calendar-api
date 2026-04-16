@@ -1,0 +1,11 @@
+.git
+.gitignore
+.gradle
+.kotlin
+.idea
+build
+out
+.DS_Store
+local.properties
+README.md
+HELP.md

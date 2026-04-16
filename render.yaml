@@ -1,0 +1,48 @@
+services:
+  - type: web
+    name: dividend-calendar-api
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/debug/db/ping
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: DB_HOST
+        fromDatabase:
+          name: dividend-calendar-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: dividend-calendar-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: dividend-calendar-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: dividend-calendar-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: dividend-calendar-db
+          property: password
+      - key: OPEN_DART_API_KEY
+        sync: false
+      - key: KRX_LISTED_SERVICE_KEY
+        sync: false
+      - key: MARKET_QUOTE_PROVIDER
+        value: kis
+      - key: MARKET_QUOTE_APP_KEY
+        sync: false
+      - key: MARKET_QUOTE_APP_SECRET
+        sync: false
+
+databases:
+  - name: dividend-calendar-db
+    plan: starter
+    region: singapore
+    postgresMajorVersion: "16"
