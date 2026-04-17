@@ -43,6 +43,6 @@ services:
 
 databases:
   - name: dividend-calendar-db
-    plan: starter
+    plan: free
     region: singapore
     postgresMajorVersion: "16"
