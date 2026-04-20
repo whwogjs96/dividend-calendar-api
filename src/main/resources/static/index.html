@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>국내 주식 배당금 계산기</title>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9567615831779063"
+            crossorigin="anonymous"></script>
     <style>
         :root {
             color-scheme: light;
@@ -688,12 +690,6 @@
             return;
         }
 
-        const script = document.createElement("script");
-        script.async = true;
-        script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`;
-        script.crossOrigin = "anonymous";
-        document.head.appendChild(script);
-
         document.querySelectorAll("[data-ad-placement]").forEach((slot) => {
             const ad = document.createElement("ins");
             ad.className = "adsbygoogle";
@@ -705,11 +701,9 @@
             slot.appendChild(ad);
         });
 
-        script.addEventListener("load", () => {
-            document.querySelectorAll(".adsbygoogle").forEach(() => {
-                window.adsbygoogle = window.adsbygoogle || [];
-                window.adsbygoogle.push({});
-            });
+        document.querySelectorAll(".adsbygoogle").forEach(() => {
+            window.adsbygoogle = window.adsbygoogle || [];
+            window.adsbygoogle.push({});
         });
     }
 
