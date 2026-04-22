@@ -2,14 +2,40 @@ name: Keep Render Awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # Avoid the top of the hour, where GitHub Actions scheduled jobs are more likely to be delayed.
+    - cron: "7,17,27,37,47,57 * * * *"
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
+      - name: Validate health URL
+        run: |
+          if [ -z "$RENDER_HEALTH_URL" ]; then
+            echo "RENDER_HEALTH_URL repository secret is empty."
+            exit 1
+          fi
+        env:
+          RENDER_HEALTH_URL: ${{ secrets.RENDER_HEALTH_URL }}
+
       - name: Ping health endpoint
-        run: curl -fsS "$RENDER_HEALTH_URL"
+        run: |
+          echo "Pinging $RENDER_HEALTH_URL"
+
+          for attempt in 1 2 3; do
+            if curl --fail --silent --show-error --max-time 20 "$RENDER_HEALTH_URL"; then
+              echo
+              echo "Health ping succeeded on attempt $attempt."
+              exit 0
+            fi
+
+            echo "Health ping failed on attempt $attempt."
+            sleep 10
+          done
+
+          echo "Health ping failed after 3 attempts."
+          exit 1
         env:
           RENDER_HEALTH_URL: ${{ secrets.RENDER_HEALTH_URL }}
