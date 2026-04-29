@@ -1,0 +1,57 @@
+services:
+  app:
+    build:
+      context: .
+    container_name: dividend-calendar-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      OPEN_DART_API_KEY: ${OPEN_DART_API_KEY}
+      KRX_LISTED_SERVICE_KEY: ${KRX_LISTED_SERVICE_KEY}
+      MARKET_QUOTE_PROVIDER: ${MARKET_QUOTE_PROVIDER}
+      MARKET_QUOTE_APP_KEY: ${MARKET_QUOTE_APP_KEY}
+      MARKET_QUOTE_APP_SECRET: ${MARKET_QUOTE_APP_SECRET}
+      JAVA_OPTS: ${JAVA_OPTS}
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: dividend-calendar-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: dividend-calendar-caddy
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_SITE: ${APP_SITE}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:
