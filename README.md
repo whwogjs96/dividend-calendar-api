@@ -58,3 +58,78 @@
 4. 필요하면 주당 구매 금액을 수정합니다.
 5. 종목별 예상 배당금과 배당수익률을 확인합니다.
 6. 포트폴리오 전체 기준의 총 투자 금액과 총 예상 배당금을 확인합니다.
+
+## EC2 반영 방법
+
+EC2에서는 jar 파일을 직접 실행하고 있으므로, 코드를 수정한 뒤에는 로컬에서 다시 빌드한 jar를 서버에 올리고 서비스를 재시작해야 합니다.
+
+### 1. 로컬에서 jar 다시 빌드
+
+```bash
+./gradlew bootJar
+```
+
+생성 위치:
+
+```text
+build/libs/dividend-calendar-api-0.0.1-SNAPSHOT.jar
+```
+
+### 2. 새 jar를 EC2에 업로드
+
+```bash
+scp -i ~/.ssh/dividend-api-niaka.pem \
+  build/libs/dividend-calendar-api-0.0.1-SNAPSHOT.jar \
+  ubuntu@16.176.34.251:~/
+```
+
+### 3. EC2에 접속
+
+```bash
+ssh -i ~/.ssh/dividend-api-niaka.pem ubuntu@16.176.34.251
+```
+
+### 4. 서비스 재시작
+
+```bash
+sudo systemctl restart dividend-api
+```
+
+### 5. 서비스 상태 확인
+
+```bash
+sudo systemctl status dividend-api --no-pager -l
+```
+
+로그 확인:
+
+```bash
+sudo journalctl -u dividend-api -n 100 --no-pager -l
+```
+
+### 6. 서버 내부에서 정상 동작 확인
+
+```bash
+curl http://localhost:8080/health
+curl http://localhost/health
+```
+
+정상이면 아래 응답이 와야 합니다.
+
+```json
+{"status":"UP"}
+```
+
+### 7. 외부에서 접속 확인
+
+브라우저 또는 터미널에서:
+
+```bash
+curl http://16.176.34.251/health
+```
+
+메인 페이지:
+
+```text
+http://16.176.34.251/
+```
