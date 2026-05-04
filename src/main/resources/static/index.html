@@ -235,23 +235,6 @@
             padding: 20px 4px 4px;
         }
 
-        .ad-slot {
-            width: 100%;
-            margin: 6px 0 22px;
-            padding: 14px;
-            border-radius: 18px;
-            background: rgba(196, 48, 43, 0.04);
-        }
-
-        .ad-slot-summary {
-            min-height: 90px;
-        }
-
-        .ad-slot-search {
-            margin: 16px 0 0;
-            min-height: 90px;
-        }
-
         .summary-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -602,8 +585,6 @@
                 현재가의 경우 사용중인 거래소 API의 오류로 인해 노출되지 않을 수 있습니다.<br>
                 예상 배당금의 경우 올해 공시에 따라 달라질 수 있습니다.
             </div>
-
-            <div class="ad-slot ad-slot-search" aria-label="광고" data-ad-placement="search"></div>
         </aside>
 
         <section class="panel portfolio-panel">
@@ -637,9 +618,6 @@
                     </article>
                 </div>
             </section>
-
-            <div class="ad-slot ad-slot-summary" aria-label="광고" data-ad-placement="summary"></div>
-
             <div id="portfolio-status" class="portfolio-status">종목을 추가하면 여기서 계산됩니다.</div>
             <div id="portfolio-list" class="portfolio-list"></div>
         </section>
@@ -647,9 +625,6 @@
 </main>
 
 <script>
-    const ADSENSE_CLIENT_ID = "ca-pub-9567615831779063";
-    const ADSENSE_SLOT_ID = "YOUR_AD_SLOT_ID";
-
     const state = {
         searchItems: [],
         portfolio: [],
@@ -684,30 +659,6 @@
     const totalAvg3yMeta = document.getElementById("total-avg3y-meta");
     const portfolioLastYearYield = document.getElementById("portfolio-last-year-yield");
     const portfolioAvg3yYield = document.getElementById("portfolio-avg3y-yield");
-
-    function initializeAdsense() {
-        if (ADSENSE_CLIENT_ID.includes("YOUR_") || ADSENSE_SLOT_ID.includes("YOUR_")) {
-            return;
-        }
-
-        document.querySelectorAll("[data-ad-placement]").forEach((slot) => {
-            const ad = document.createElement("ins");
-            ad.className = "adsbygoogle";
-            ad.style.display = "block";
-            ad.dataset.adClient = ADSENSE_CLIENT_ID;
-            ad.dataset.adSlot = ADSENSE_SLOT_ID;
-            ad.dataset.adFormat = "auto";
-            ad.dataset.fullWidthResponsive = "true";
-            slot.appendChild(ad);
-        });
-
-        document.querySelectorAll(".adsbygoogle").forEach(() => {
-            window.adsbygoogle = window.adsbygoogle || [];
-            window.adsbygoogle.push({});
-        });
-    }
-
-    initializeAdsense();
 
     function asCurrency(value) {
         return `${currencyFormat.format(Math.round(Number(value || 0)))}원`;
