@@ -125,6 +125,110 @@
             letter-spacing: -0.03em;
         }
 
+        .panel-heading {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .summary-tools {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 0 0 auto;
+        }
+
+        .tax-toggle {
+            display: inline-grid;
+            grid-template-columns: repeat(2, minmax(46px, 1fr));
+            padding: 3px;
+            border: 1px solid rgba(196, 48, 43, 0.16);
+            border-radius: 999px;
+            background: rgba(36, 27, 27, 0.04);
+        }
+
+        .tax-toggle-button,
+        .tax-help-button {
+            border: 0;
+            cursor: pointer;
+            transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+        }
+
+        .tax-toggle-button {
+            min-width: 46px;
+            height: 32px;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--ink-soft);
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .tax-toggle-button.active {
+            background: #fff;
+            color: var(--primary-strong);
+            box-shadow: 0 8px 18px rgba(74, 31, 29, 0.08);
+        }
+
+        .tax-help-button {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--primary-soft);
+            color: var(--primary-strong);
+            font-size: 16px;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .tax-help-button:hover,
+        .tax-help-button:focus-visible {
+            background: rgba(196, 48, 43, 0.14);
+            outline: none;
+        }
+
+        .tax-help-popover {
+            position: absolute;
+            z-index: 10;
+            top: calc(100% + 10px);
+            right: 0;
+            width: min(300px, calc(100vw - 48px));
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: #fff;
+            box-shadow: 0 20px 48px rgba(74, 31, 29, 0.14);
+        }
+
+        .tax-help-popover::before {
+            content: "";
+            position: absolute;
+            top: -7px;
+            right: 13px;
+            width: 12px;
+            height: 12px;
+            border-top: 1px solid var(--line);
+            border-left: 1px solid var(--line);
+            background: #fff;
+            transform: rotate(45deg);
+        }
+
+        .tax-help-title {
+            margin: 0 0 8px;
+            color: var(--ink);
+            font-size: 14px;
+            font-weight: 900;
+        }
+
+        .tax-help-copy {
+            margin: 0;
+            color: var(--ink-soft);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
         .panel-subtitle {
             margin: 8px 0 0;
             color: var(--ink-soft);
@@ -288,6 +392,11 @@
             margin-top: 7px;
             color: var(--ink-soft);
             font-size: 12px;
+        }
+
+        .summary-meta.tax-applied {
+            color: var(--primary-strong);
+            font-weight: 700;
         }
 
         .summary-emphasis {
@@ -543,6 +652,24 @@
                 padding: 26px 14px 40px;
             }
 
+            .panel-heading {
+                display: grid;
+                gap: 14px;
+            }
+
+            .summary-tools {
+                justify-content: space-between;
+            }
+
+            .tax-help-popover {
+                left: 0;
+                right: auto;
+            }
+
+            .tax-help-popover::before {
+                right: 13px;
+            }
+
             .search-form,
             .metric-row,
             .estimate-grid {
@@ -612,7 +739,20 @@
         </aside>
 
         <section class="panel portfolio-panel">
-            <h2 class="panel-title">예상 배당금 요약</h2>
+            <div class="panel-heading">
+                <h2 class="panel-title">예상 배당금 요약</h2>
+                <div class="summary-tools">
+                    <div class="tax-toggle" role="group" aria-label="배당금 표시 기준">
+                        <button type="button" class="tax-toggle-button active" data-tax-mode="gross" aria-pressed="true">세전</button>
+                        <button type="button" class="tax-toggle-button" data-tax-mode="net" aria-pressed="false">세후</button>
+                    </div>
+                    <button type="button" id="tax-help-button" class="tax-help-button" aria-label="배당소득세 설명 보기" aria-expanded="false" aria-controls="tax-help-popover">?</button>
+                    <div id="tax-help-popover" class="tax-help-popover" role="dialog" aria-labelledby="tax-help-title" hidden>
+                        <p id="tax-help-title" class="tax-help-title">배당소득세란?</p>
+                        <p class="tax-help-copy">국내 배당금은 일반적으로 15.4%가 원천징수됩니다. 이 계산기의 세후 금액은 예상 배당금에서 15.4%를 단순 차감한 참고값입니다.</p>
+                    </div>
+                </div>
+            </div>
             <p class="panel-subtitle">선택한 종목 기준으로 1년 예상 배당금과 투자금 대비 배당률을 함께 확인할 수 있습니다.</p>
 
             <section class="summary-section">
@@ -649,9 +789,12 @@
 </main>
 
 <script>
+    const DIVIDEND_TAX_RATE = 0.154;
+
     const state = {
         searchItems: [],
         portfolio: [],
+        taxMode: "gross",
     };
 
     const currencyFormat = new Intl.NumberFormat("ko-KR", {
@@ -674,6 +817,9 @@
     const searchStatus = document.getElementById("search-status");
     const searchResults = document.getElementById("search-results");
 
+    const taxToggleButtons = document.querySelectorAll("[data-tax-mode]");
+    const taxHelpButton = document.getElementById("tax-help-button");
+    const taxHelpPopover = document.getElementById("tax-help-popover");
     const portfolioStatus = document.getElementById("portfolio-status");
     const portfolioList = document.getElementById("portfolio-list");
     const totalInvestment = document.getElementById("total-investment");
@@ -702,6 +848,40 @@
 
     function asPercent(value) {
         return `${percentFormat.format(Number(value || 0))}%`;
+    }
+
+    function isNetTaxMode() {
+        return state.taxMode === "net";
+    }
+
+    function applyTaxMode(value) {
+        const numericValue = Number(value || 0);
+        return isNetTaxMode() ? numericValue * (1 - DIVIDEND_TAX_RATE) : numericValue;
+    }
+
+    function taxModeSuffix() {
+        return isNetTaxMode() ? "세후 참고값" : "세전 기준";
+    }
+
+    function taxModeNote() {
+        return isNetTaxMode() ? "일반 배당소득세 15.4% 단순 차감" : "";
+    }
+
+    function syncTaxToggle() {
+        taxToggleButtons.forEach((button) => {
+            const isActive = button.dataset.taxMode === state.taxMode;
+            button.classList.toggle("active", isActive);
+            button.setAttribute("aria-pressed", String(isActive));
+        });
+    }
+
+    function setTaxHelpOpen(isOpen) {
+        if (!(taxHelpPopover instanceof HTMLElement) || !(taxHelpButton instanceof HTMLButtonElement)) {
+            return;
+        }
+
+        taxHelpPopover.hidden = !isOpen;
+        taxHelpButton.setAttribute("aria-expanded", String(isOpen));
     }
 
     function priceSourceLabel(quote) {
@@ -743,6 +923,8 @@
         const avg3yDividend = avg3yDps * shares;
         const lastYearYield = purchasePrice && purchasePrice > 0 ? (lastYearDps / purchasePrice) * 100 : 0;
         const avg3yYield = purchasePrice && purchasePrice > 0 ? (avg3yDps / purchasePrice) * 100 : 0;
+        const displayLastYearDps = applyTaxMode(lastYearDps);
+        const displayAvg3yDps = applyTaxMode(avg3yDps);
 
         return {
             currentPrice,
@@ -752,6 +934,12 @@
             avg3yDividend,
             lastYearYield,
             avg3yYield,
+            displayLastYearDps,
+            displayAvg3yDps,
+            displayLastYearDividend: displayLastYearDps * shares,
+            displayAvg3yDividend: displayAvg3yDps * shares,
+            displayLastYearYield: purchasePrice && purchasePrice > 0 ? (displayLastYearDps / purchasePrice) * 100 : 0,
+            displayAvg3yYield: purchasePrice && purchasePrice > 0 ? (displayAvg3yDps / purchasePrice) * 100 : 0,
         };
     }
 
@@ -802,12 +990,14 @@
         });
 
         totalInvestment.textContent = asCurrency(investmentTotal);
-        totalLastYear.textContent = asCurrency(lastYearTotal);
+        totalLastYear.textContent = asCurrency(applyTaxMode(lastYearTotal));
         totalInvestmentMeta.textContent = `종목 ${state.portfolio.length}개`;
-        totalLastYearMeta.textContent = `계산 가능 ${readyCount}개`;
-        totalAvg3yMeta.textContent = `3년 평균 예상 배당금 ${asCurrency(avg3yTotal)}`;
-        portfolioLastYearYield.textContent = asPercent(investmentTotal > 0 ? (lastYearTotal / investmentTotal) * 100 : 0);
-        portfolioAvg3yYield.textContent = asPercent(investmentTotal > 0 ? (avg3yTotal / investmentTotal) * 100 : 0);
+        totalLastYearMeta.textContent = `계산 가능 ${readyCount}개 · ${taxModeSuffix()}`;
+        totalLastYearMeta.classList.toggle("tax-applied", isNetTaxMode());
+        totalAvg3yMeta.textContent = `3년 평균 예상 배당금 ${asCurrency(applyTaxMode(avg3yTotal))}${taxModeNote() ? ` · ${taxModeNote()}` : ""}`;
+        totalAvg3yMeta.classList.toggle("tax-applied", isNetTaxMode());
+        portfolioLastYearYield.textContent = asPercent(investmentTotal > 0 ? (applyTaxMode(lastYearTotal) / investmentTotal) * 100 : 0);
+        portfolioAvg3yYield.textContent = asPercent(investmentTotal > 0 ? (applyTaxMode(avg3yTotal) / investmentTotal) * 100 : 0);
     }
 
     function renderPortfolio() {
@@ -818,8 +1008,10 @@
             totalInvestment.textContent = "0원";
             totalLastYear.textContent = "0원";
             totalInvestmentMeta.textContent = "종목 0개";
-            totalLastYearMeta.textContent = "계산 가능 0개";
-            totalAvg3yMeta.textContent = "3년 평균 예상 배당금 0원";
+            totalLastYearMeta.textContent = `계산 가능 0개 · ${taxModeSuffix()}`;
+            totalLastYearMeta.classList.toggle("tax-applied", isNetTaxMode());
+            totalAvg3yMeta.textContent = `3년 평균 예상 배당금 0원${taxModeNote() ? ` · ${taxModeNote()}` : ""}`;
+            totalAvg3yMeta.classList.toggle("tax-applied", isNetTaxMode());
             portfolioLastYearYield.textContent = "0.00%";
             portfolioAvg3yYield.textContent = "0.00%";
             return;
@@ -902,18 +1094,18 @@
                 <div class="estimate-grid">
                     <div class="estimate-box">
                         <p class="estimate-title">1년 기준 예상 배당금</p>
-                        <p class="estimate-amount" data-last-year-estimate>${hasDividend ? asCurrency(metrics.lastYearDividend) : "-"}</p>
+                        <p class="estimate-amount" data-last-year-estimate>${hasDividend ? asCurrency(metrics.displayLastYearDividend) : "-"}</p>
                         <div class="estimate-detail">
-                            <span data-last-year-dps>${hasDividend ? `주당 ${asDecimal(item.dividend.lastYearDps)}` : "배당 데이터 없음"}</span>
-                            <span data-last-year-yield>${hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.lastYearYield)}` : "예상 배당률 -"}</span>
+                            <span data-last-year-dps>${hasDividend ? `주당 ${asDecimal(metrics.displayLastYearDps)} · ${taxModeSuffix()}` : "배당 데이터 없음"}</span>
+                            <span data-last-year-yield>${hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.displayLastYearYield)}` : "예상 배당률 -"}</span>
                         </div>
                     </div>
                     <div class="estimate-box">
                         <p class="estimate-title">3년 기준 예상 배당금</p>
-                        <p class="estimate-amount" data-avg3y-estimate>${hasDividend ? asCurrency(metrics.avg3yDividend) : "-"}</p>
+                        <p class="estimate-amount" data-avg3y-estimate>${hasDividend ? asCurrency(metrics.displayAvg3yDividend) : "-"}</p>
                         <div class="estimate-detail">
-                            <span data-avg3y-dps>${hasDividend ? `주당 ${asDecimal(item.dividend.avg3yDps)}` : "배당 데이터 없음"}</span>
-                            <span data-avg3y-yield>${hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.avg3yYield)}` : "예상 배당률 -"}</span>
+                            <span data-avg3y-dps>${hasDividend ? `주당 ${asDecimal(metrics.displayAvg3yDps)} · ${taxModeSuffix()}` : "배당 데이터 없음"}</span>
+                            <span data-avg3y-yield>${hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.displayAvg3yYield)}` : "예상 배당률 -"}</span>
                         </div>
                     </div>
                 </div>
@@ -989,27 +1181,27 @@
         }
 
         if (lastYearDpsNode) {
-            lastYearDpsNode.textContent = hasDividend ? `주당 ${asDecimal(item.dividend.lastYearDps)}` : "배당 데이터 없음";
+            lastYearDpsNode.textContent = hasDividend ? `주당 ${asDecimal(metrics.displayLastYearDps)} · ${taxModeSuffix()}` : "배당 데이터 없음";
         }
 
         if (lastYearYieldNode) {
-            lastYearYieldNode.textContent = hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.lastYearYield)}` : "예상 배당률 -";
+            lastYearYieldNode.textContent = hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.displayLastYearYield)}` : "예상 배당률 -";
         }
 
         if (lastYearEstimateNode) {
-            lastYearEstimateNode.textContent = hasDividend ? asCurrency(metrics.lastYearDividend) : "-";
+            lastYearEstimateNode.textContent = hasDividend ? asCurrency(metrics.displayLastYearDividend) : "-";
         }
 
         if (avg3yDpsNode) {
-            avg3yDpsNode.textContent = hasDividend ? `주당 ${asDecimal(item.dividend.avg3yDps)}` : "배당 데이터 없음";
+            avg3yDpsNode.textContent = hasDividend ? `주당 ${asDecimal(metrics.displayAvg3yDps)} · ${taxModeSuffix()}` : "배당 데이터 없음";
         }
 
         if (avg3yYieldNode) {
-            avg3yYieldNode.textContent = hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.avg3yYield)}` : "예상 배당률 -";
+            avg3yYieldNode.textContent = hasDividend && metrics.purchasePrice !== null ? `예상 배당률 ${asPercent(metrics.displayAvg3yYield)}` : "예상 배당률 -";
         }
 
         if (avg3yEstimateNode) {
-            avg3yEstimateNode.textContent = hasDividend ? asCurrency(metrics.avg3yDividend) : "-";
+            avg3yEstimateNode.textContent = hasDividend ? asCurrency(metrics.displayAvg3yDividend) : "-";
         }
 
         if (loadingNode instanceof HTMLElement) {
@@ -1190,6 +1382,45 @@
 
     searchForm.addEventListener("submit", searchStocks);
 
+    taxToggleButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            const nextMode = button.dataset.taxMode;
+            if (!nextMode || state.taxMode === nextMode) {
+                return;
+            }
+
+            state.taxMode = nextMode;
+            syncTaxToggle();
+            renderPortfolio();
+        });
+    });
+
+    if (taxHelpButton instanceof HTMLButtonElement) {
+        taxHelpButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            setTaxHelpOpen(taxHelpPopover instanceof HTMLElement ? taxHelpPopover.hidden : false);
+        });
+    }
+
+    document.addEventListener("click", (event) => {
+        if (!(taxHelpPopover instanceof HTMLElement) || taxHelpPopover.hidden) {
+            return;
+        }
+
+        const target = event.target;
+        if (target instanceof Node && (taxHelpPopover.contains(target) || taxHelpButton?.contains(target))) {
+            return;
+        }
+
+        setTaxHelpOpen(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            setTaxHelpOpen(false);
+        }
+    });
+
     portfolioList.addEventListener("input", (event) => {
         const target = event.target;
         if (!(target instanceof HTMLInputElement)) {
@@ -1222,6 +1453,7 @@
         removePortfolioItem(removeButton.getAttribute("data-remove-corp-code"));
     });
 
+    syncTaxToggle();
     renderPortfolio();
 </script>
 </body>
