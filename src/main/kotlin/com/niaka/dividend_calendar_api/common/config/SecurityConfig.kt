@@ -17,6 +17,7 @@ class SecurityConfig {
                     .requestMatchers(
                         "/",
                         "/index.html",
+                        "/guide.html",
                         "/robots.txt",
                         "/sitemap.xml",
                         "/ads.txt",
