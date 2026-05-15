@@ -106,8 +106,16 @@
             line-height: 1.6;
         }
 
-        .hero-guide-link {
+        .hero-actions {
             flex: 0 0 auto;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .hero-guide-link {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -693,6 +701,10 @@
                 width: fit-content;
             }
 
+            .hero-actions {
+                justify-content: flex-start;
+            }
+
             .panel-heading {
                 display: grid;
                 gap: 14px;
@@ -760,7 +772,10 @@
                 <h1 class="hero-title">국내 주식 배당금 계산기</h1>
                 <p class="hero-subtitle">국내 주식 예상 배당금을 통해 구매전, 혹은 이미 구매한 주식의 예상 배당금을 계산해보세요.</p>
             </div>
-            <a class="hero-guide-link" href="/guide.html">배당금 가이드</a>
+            <div class="hero-actions">
+                <a class="hero-guide-link" href="/guide.html">배당금 가이드</a>
+                <a class="hero-guide-link" href="/faq.html">FAQ</a>
+            </div>
         </div>
     </header>
 

@@ -83,6 +83,15 @@
             line-height: 1.7;
         }
 
+        .hero-links {
+            flex: 0 0 auto;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
         .back-link,
         .calculator-link {
             display: inline-flex;
@@ -237,6 +246,10 @@
                 gap: 16px;
             }
 
+            .hero-links {
+                justify-content: flex-start;
+            }
+
             .guide-main {
                 padding: 22px;
             }
@@ -251,7 +264,10 @@
             <h1 class="guide-title">국내 주식 배당금 가이드</h1>
             <p class="guide-subtitle">배당금은 단순히 받을 금액만 보는 지표가 아닙니다. 주당 배당금, 매수 가격, 배당수익률, 세금 기준을 함께 보면 내가 기대할 수 있는 현금흐름을 더 현실적으로 확인할 수 있습니다.</p>
         </div>
-        <a class="back-link" href="/">계산기로 돌아가기</a>
+        <div class="hero-links">
+            <a class="back-link" href="/">계산기로 돌아가기</a>
+            <a class="back-link" href="/faq.html">FAQ 보기</a>
+        </div>
     </header>
 
     <section class="guide-layout">

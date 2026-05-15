@@ -18,6 +18,7 @@ class SecurityConfig {
                         "/",
                         "/index.html",
                         "/guide.html",
+                        "/faq.html",
                         "/robots.txt",
                         "/sitemap.xml",
                         "/ads.txt",

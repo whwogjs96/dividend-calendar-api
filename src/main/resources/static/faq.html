@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>국내 주식 배당금 FAQ</title>
+    <meta name="description" content="국내 주식 배당금, 배당수익률, 세금, 데이터 기준과 배당금 계산기 사용 방법에 대한 자주 묻는 질문을 정리했습니다.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dividend-calc.xyz/faq.html">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="국내 주식 배당금 계산기">
+    <meta property="og:title" content="국내 주식 배당금 FAQ">
+    <meta property="og:description" content="배당금 계산과 세전·세후 기준, 현재가와 배당 데이터에 대한 자주 묻는 질문을 정리했습니다.">
+    <meta property="og:url" content="https://dividend-calc.xyz/faq.html">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9567615831779063"
+            crossorigin="anonymous"></script>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #fcf7f6;
+            --panel: rgba(255, 255, 255, 0.96);
+            --panel-soft: #fff4f3;
+            --primary: rgb(196, 48, 43);
+            --primary-strong: #9f231f;
+            --primary-soft: rgba(196, 48, 43, 0.08);
+            --ink: #241b1b;
+            --ink-soft: #564848;
+            --line: rgba(196, 48, 43, 0.16);
+            --line-strong: rgba(196, 48, 43, 0.28);
+            --shadow: 0 30px 60px rgba(74, 31, 29, 0.08);
+            --muted-surface: #f8efee;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            font-family: "Pretendard Variable", "Pretendard", "SUIT", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(196, 48, 43, 0.10), transparent 28%),
+                linear-gradient(180deg, #fffefe 0%, var(--bg) 100%);
+        }
+
+        button {
+            font: inherit;
+        }
+
+        .page-shell {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 42px 24px 64px;
+        }
+
+        .faq-hero {
+            display: flex;
+            justify-content: space-between;
+            gap: 24px;
+            align-items: flex-start;
+            margin-bottom: 28px;
+        }
+
+        .eyebrow {
+            margin: 0 0 10px;
+            color: var(--ink);
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        .faq-title {
+            margin: 0;
+            font-size: clamp(34px, 4vw, 54px);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: -0.04em;
+        }
+
+        .faq-subtitle {
+            margin: 14px 0 0;
+            max-width: 760px;
+            color: var(--ink-soft);
+            font-size: 15px;
+            line-height: 1.7;
+        }
+
+        .hero-links {
+            flex: 0 0 auto;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 0 16px;
+            border: 1px solid var(--line-strong);
+            border-radius: 999px;
+            background: #fff;
+            color: var(--primary-strong);
+            font-size: 14px;
+            font-weight: 800;
+            text-decoration: none;
+            box-shadow: 0 14px 30px rgba(74, 31, 29, 0.08);
+            transition: transform 140ms ease, background-color 140ms ease;
+        }
+
+        .nav-link:hover,
+        .nav-link:focus-visible {
+            transform: translateY(-1px);
+            background: var(--panel-soft);
+            outline: none;
+        }
+
+        .faq-panel {
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            background: var(--panel);
+            box-shadow: var(--shadow);
+            padding: 28px;
+        }
+
+        .faq-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            padding: 4px;
+            border: 1px solid rgba(196, 48, 43, 0.16);
+            border-radius: 18px;
+            background: rgba(36, 27, 27, 0.04);
+        }
+
+        .faq-tab {
+            min-height: 44px;
+            border: 0;
+            border-radius: 14px;
+            background: transparent;
+            color: var(--ink-soft);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 800;
+            transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+        }
+
+        .faq-tab.active {
+            background: #fff;
+            color: var(--primary-strong);
+            box-shadow: 0 10px 22px rgba(74, 31, 29, 0.08);
+        }
+
+        .faq-content {
+            margin-top: 26px;
+        }
+
+        .faq-group[hidden] {
+            display: none;
+        }
+
+        .faq-item {
+            padding: 22px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .faq-item:first-child {
+            padding-top: 0;
+        }
+
+        .faq-item:last-child {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .question {
+            margin: 0 0 10px;
+            font-size: 19px;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+        }
+
+        .answer {
+            margin: 0;
+            color: var(--ink-soft);
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        .answer + .answer {
+            margin-top: 10px;
+        }
+
+        .note-box {
+            margin-top: 24px;
+            padding: 16px 18px;
+            border-left: 4px solid var(--primary);
+            border-radius: 16px;
+            background: var(--primary-soft);
+            color: var(--ink-soft);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        @media (max-width: 760px) {
+            .page-shell {
+                padding: 26px 14px 44px;
+            }
+
+            .faq-hero {
+                display: grid;
+                gap: 16px;
+            }
+
+            .hero-links {
+                justify-content: flex-start;
+            }
+
+            .faq-panel {
+                padding: 20px;
+            }
+
+            .faq-tabs {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="page-shell">
+    <header class="faq-hero">
+        <div>
+            <p class="eyebrow">자주 묻는 질문을 기준별로 정리했습니다</p>
+            <h1 class="faq-title">국내 주식 배당금 FAQ</h1>
+            <p class="faq-subtitle">배당금 계산기 사용 중 헷갈릴 수 있는 배당금, 수익률, 세전·세후 금액, 데이터 기준을 세 가지 주제로 나누어 정리했습니다.</p>
+        </div>
+        <div class="hero-links">
+            <a class="nav-link" href="/">계산기로 돌아가기</a>
+            <a class="nav-link" href="/guide.html">배당금 가이드</a>
+        </div>
+    </header>
+
+    <section class="faq-panel">
+        <div class="faq-tabs" role="tablist" aria-label="FAQ 주제">
+            <button type="button" id="tab-basic" class="faq-tab active" role="tab" aria-selected="true" aria-controls="panel-basic" data-faq-tab="basic">배당금 기본</button>
+            <button type="button" id="tab-calculator" class="faq-tab" role="tab" aria-selected="false" aria-controls="panel-calculator" data-faq-tab="calculator">계산기 사용</button>
+            <button type="button" id="tab-data" class="faq-tab" role="tab" aria-selected="false" aria-controls="panel-data" data-faq-tab="data">세금·데이터</button>
+        </div>
+
+        <div class="faq-content">
+            <section id="panel-basic" class="faq-group" role="tabpanel" aria-labelledby="tab-basic" data-faq-panel="basic">
+                <article class="faq-item">
+                    <h2 class="question">배당금은 언제 받을 수 있나요?</h2>
+                    <p class="answer">배당금은 배당 기준일에 주주로 확정된 뒤, 회사가 정한 지급일에 입금됩니다. 기준일과 지급일은 회사 공시와 결산 일정에 따라 달라질 수 있습니다.</p>
+                </article>
+                <article class="faq-item">
+                    <h2 class="question">배당수익률이 높으면 좋은 종목인가요?</h2>
+                    <p class="answer">항상 그렇지는 않습니다. 주가가 크게 하락해 수익률이 높아 보일 수도 있고, 일회성 특별배당이 반영된 경우도 있습니다. 최근 배당 이력과 회사의 실적을 함께 확인하는 것이 좋습니다.</p>
+                </article>
+                <article class="faq-item">
+                    <h2 class="question">분기 배당과 연 1회 배당은 어떻게 다른가요?</h2>
+                    <p class="answer">연 1회 배당은 보통 1년에 한 번 배당금이 지급되는 방식이고, 분기 배당은 1년에 여러 번 나누어 지급되는 방식입니다. 계산할 때는 1년 동안 받을 수 있는 배당금을 합쳐 보는 것이 일반적입니다.</p>
+                </article>
+            </section>
+
+            <section id="panel-calculator" class="faq-group" role="tabpanel" aria-labelledby="tab-calculator" data-faq-panel="calculator" hidden>
+                <article class="faq-item">
+                    <h2 class="question">이 계산기는 어떤 기준으로 예상 배당금을 계산하나요?</h2>
+                    <p class="answer">종목의 주당 배당금에 보유 주식 수를 곱해 예상 배당금을 계산합니다. 1년 기준과 3년 평균 기준을 함께 보여주어 최근 배당 수준과 평균적인 흐름을 같이 볼 수 있게 했습니다.</p>
+                </article>
+                <article class="faq-item">
+                    <h2 class="question">매수 가격은 왜 직접 수정할 수 있나요?</h2>
+                    <p class="answer">현재 주가 기준 수익률과 내가 실제로 산 가격 기준 수익률은 다를 수 있습니다. 보유 종목을 확인할 때는 실제 매수 가격을 입력해야 내 투자금 대비 예상 배당률을 더 가깝게 볼 수 있습니다.</p>
+                </article>
+                <article class="faq-item">
+                    <h2 class="question">3년 평균 예상 배당금은 어떻게 봐야 하나요?</h2>
+                    <p class="answer">3년 평균은 특정 연도의 일회성 배당 영향을 줄이고 배당 흐름을 참고하기 위한 값입니다. 다만 과거 평균이 앞으로의 배당을 보장하지는 않습니다.</p>
+                </article>
+            </section>
+
+            <section id="panel-data" class="faq-group" role="tabpanel" aria-labelledby="tab-data" data-faq-panel="data" hidden>
+                <article class="faq-item">
+                    <h2 class="question">세후 배당금은 정확한 금액인가요?</h2>
+                    <p class="answer">세후 금액은 국내 배당소득세 15.4%를 단순 차감한 참고값입니다. 실제 세금은 계좌 유형, 개인의 과세 상황, 제도 변경 등에 따라 달라질 수 있습니다.</p>
+                </article>
+                <article class="faq-item">
+                    <h2 class="question">현재가가 표시되지 않을 때는 왜 그런가요?</h2>
+                    <p class="answer">거래소 또는 외부 시세 API 응답 상태에 따라 현재가를 불러오지 못할 수 있습니다. 이 경우 직접 매수 가격을 입력해 투자금과 예상 배당률을 계산할 수 있습니다.</p>
+                </article>
+                <article class="faq-item">
+                    <h2 class="question">배당 데이터가 없는 종목은 왜 나오나요?</h2>
+                    <p class="answer">최근 배당 이력이 없거나, 공시 데이터에서 계산에 필요한 항목을 찾기 어려운 경우 배당 데이터가 없다고 표시될 수 있습니다. 신규 상장 종목이나 배당 정책이 바뀐 종목도 확인이 늦어질 수 있습니다.</p>
+                </article>
+            </section>
+        </div>
+
+        <div class="note-box">이 FAQ는 배당금 계산을 돕기 위한 일반적인 설명입니다. 실제 투자 판단에는 회사 공시, 재무 상태, 세금 상황 등을 함께 확인하는 것이 좋습니다.</div>
+    </section>
+</main>
+
+<script>
+    const faqTabs = document.querySelectorAll("[data-faq-tab]");
+    const faqPanels = document.querySelectorAll("[data-faq-panel]");
+
+    function activateFaqTab(tabName) {
+        faqTabs.forEach((tab) => {
+            const isActive = tab.dataset.faqTab === tabName;
+            tab.classList.toggle("active", isActive);
+            tab.setAttribute("aria-selected", String(isActive));
+        });
+
+        faqPanels.forEach((panel) => {
+            panel.hidden = panel.dataset.faqPanel !== tabName;
+        });
+    }
+
+    faqTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+            if (tab.dataset.faqTab) {
+                activateFaqTab(tab.dataset.faqTab);
+            }
+        });
+    });
+</script>
+</body>
+</html>
